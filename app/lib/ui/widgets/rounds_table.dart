@@ -102,8 +102,7 @@ class ScoreHeader extends StatelessWidget {
           ],
         ),
         if (subtitle != null)
-          Text(subtitle!.toUpperCase(),
-              style: TextStyle(color: p.brassText, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontSize: 12)),
+          Text(subtitle!, style: TextStyle(color: p.inkMuted, fontWeight: FontWeight.w600)),
       ],
     );
   }

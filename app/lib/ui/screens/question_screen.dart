@@ -9,7 +9,6 @@ import '../../l10n/app_localizations.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets/answer_button.dart';
-import '../widgets/brand.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/countdown_ring.dart';
 import '../widgets/error_view.dart';
@@ -208,9 +207,8 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(l10n.questionProgress(question.position + 1, 3).toUpperCase(),
-                              style: TextStyle(
-                                  color: p.brassText, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontSize: 12)),
+                          Text(l10n.questionProgress(question.position + 1, 3),
+                              style: TextStyle(color: p.inkMuted, fontWeight: FontWeight.w600)),
                           const SizedBox(height: 8),
                           ResultDots(results: _roundResults),
                         ],
@@ -242,7 +240,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: Column(
                 children: [
-                  DotText(
+                  Text(
                     result.correct
                         ? l10n.feedbackCorrect(variant)
                         : result.timedOut

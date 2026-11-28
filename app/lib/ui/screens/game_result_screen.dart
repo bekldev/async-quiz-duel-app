@@ -6,7 +6,6 @@ import '../../l10n/app_localizations.dart';
 import '../navigation.dart';
 import '../providers.dart';
 import '../theme.dart';
-import '../widgets/brand.dart';
 import '../widgets/error_view.dart';
 import '../widgets/fade_in.dart';
 import '../widgets/paper.dart';
@@ -74,7 +73,7 @@ class _GameResultScreenState extends ConsumerState<GameResultScreen> {
             const SizedBox(height: 20),
             FadeIn(
               index: 2,
-              child: DotText(title,
+              child: Text(title,
                   textAlign: TextAlign.center, style: context.text.displaySmall!.copyWith(color: color)),
             ),
             if (reason != null)

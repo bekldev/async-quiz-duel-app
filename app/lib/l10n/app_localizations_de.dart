@@ -10,7 +10,7 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
-  String get appTitle => 'Quizduell';
+  String get appTitle => 'Die 100ste Quiz-App';
 
   @override
   String get retry => 'Erneut versuchen';
@@ -79,7 +79,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sectionFinished => 'Beendet';
 
   @override
-  String get noGames => 'Noch keine Duelle';
+  String get noGames => 'Noch keine Spiele';
 
   @override
   String get noGamesHint =>
@@ -110,7 +110,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get resultWon => 'Gewonnen';
+  String get resultWon => 'Gewonnen!';
 
   @override
   String get resultLost => 'Verloren';
@@ -206,9 +206,9 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String feedbackCorrect(String variant) {
     String _temp0 = intl.Intl.selectLogic(variant, {
-      'a': 'Richtig',
-      'b': 'Genau',
-      'other': 'Stimmt',
+      'a': 'Richtig!',
+      'b': 'Genau!',
+      'other': 'Stimmt!',
     });
     return '$_temp0';
   }
@@ -216,7 +216,7 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String feedbackWrong(String variant) {
     String _temp0 = intl.Intl.selectLogic(variant, {
-      'a': 'Leider nicht',
+      'a': 'Leider falsch',
       'b': 'Knapp daneben',
       'other': 'Nicht ganz',
     });
@@ -224,7 +224,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get feedbackTimeout => 'Die Zeit ist um';
+  String get feedbackTimeout => 'Zeit abgelaufen';
 
   @override
   String roundResultTitle(int round) {
@@ -268,7 +268,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aboutText =>
-      'Ein Quiz für zwei. Fordere andere heraus und beantworte abwechselnd mit ihnen Fragen aus verschiedenen Kategorien.';
+      'Noch eine Quiz-App, ja. Hier forderst du andere heraus, und ihr beantwortet abwechselnd dieselben Fragen aus verschiedenen Kategorien.';
 
   @override
   String get aboutCreditsTitle => 'Fragen';

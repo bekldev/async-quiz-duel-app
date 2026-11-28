@@ -26,7 +26,7 @@ class AboutScreen extends ConsumerWidget {
               children: [
                 const LogoMark(size: 56),
                 const SizedBox(width: 16),
-                Wordmark(title: l10n.appTitle, fontSize: 30),
+                Flexible(child: Wordmark(title: l10n.appTitle, fontSize: 30)),
               ],
             ),
             const SizedBox(height: 20),

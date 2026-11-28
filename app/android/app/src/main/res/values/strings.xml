@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Name under the launcher icon. Add values-<lang>/strings.xml when more languages are added. -->
+    <string name="app_name">Die 100ste Quiz-App</string>
+</resources>

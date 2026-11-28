@@ -97,7 +97,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In de, this message translates to:
-  /// **'Quizduell'**
+  /// **'Die 100ste Quiz-App'**
   String get appTitle;
 
   /// No description provided for @retry.
@@ -223,7 +223,7 @@ abstract class AppLocalizations {
   /// No description provided for @noGames.
   ///
   /// In de, this message translates to:
-  /// **'Noch keine Duelle'**
+  /// **'Noch keine Spiele'**
   String get noGames;
 
   /// No description provided for @noGamesHint.
@@ -271,7 +271,7 @@ abstract class AppLocalizations {
   /// No description provided for @resultWon.
   ///
   /// In de, this message translates to:
-  /// **'Gewonnen'**
+  /// **'Gewonnen!'**
   String get resultWon;
 
   /// No description provided for @resultLost.
@@ -430,22 +430,22 @@ abstract class AppLocalizations {
   /// **'Falsch'**
   String get answerFalse;
 
-  /// Short praise after a right answer, varies per question. Shown with a full stop.
+  /// Short praise after a right answer, varies per question.
   ///
   /// In de, this message translates to:
-  /// **'{variant, select, a{Richtig} b{Genau} other{Stimmt}}'**
+  /// **'{variant, select, a{Richtig!} b{Genau!} other{Stimmt!}}'**
   String feedbackCorrect(String variant);
 
-  /// Short reaction after a wrong answer, varies per question. Shown with a full stop.
+  /// Short reaction after a wrong answer, varies per question.
   ///
   /// In de, this message translates to:
-  /// **'{variant, select, a{Leider nicht} b{Knapp daneben} other{Nicht ganz}}'**
+  /// **'{variant, select, a{Leider falsch} b{Knapp daneben} other{Nicht ganz}}'**
   String feedbackWrong(String variant);
 
   /// No description provided for @feedbackTimeout.
   ///
   /// In de, this message translates to:
-  /// **'Die Zeit ist um'**
+  /// **'Zeit abgelaufen'**
   String get feedbackTimeout;
 
   /// No description provided for @roundResultTitle.
@@ -511,7 +511,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutText.
   ///
   /// In de, this message translates to:
-  /// **'Ein Quiz für zwei. Fordere andere heraus und beantworte abwechselnd mit ihnen Fragen aus verschiedenen Kategorien.'**
+  /// **'Noch eine Quiz-App, ja. Hier forderst du andere heraus, und ihr beantwortet abwechselnd dieselben Fragen aus verschiedenen Kategorien.'**
   String get aboutText;
 
   /// No description provided for @aboutCreditsTitle.

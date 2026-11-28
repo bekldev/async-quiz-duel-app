@@ -1,6 +1,6 @@
 {
   "@@locale": "de",
-  "appTitle": "Quizduell",
+  "appTitle": "Die 100ste Quiz-App",
   "retry": "Erneut versuchen",
   "cancel": "Abbrechen",
   "next": "Weiter",
@@ -21,7 +21,7 @@
   "sectionYourTurn": "Du bist am Zug",
   "sectionTheirTurn": "Gegner am Zug",
   "sectionFinished": "Beendet",
-  "noGames": "Noch keine Duelle",
+  "noGames": "Noch keine Spiele",
   "noGamesHint": "Fordere jemanden per Nickname heraus oder lass dir einen zufälligen Gegner zuteilen.",
   "newGame": "Neues Spiel",
   "searchingOpponent": "Suche zufälligen Gegner …",
@@ -56,7 +56,7 @@
       }
     }
   },
-  "resultWon": "Gewonnen",
+  "resultWon": "Gewonnen!",
   "resultLost": "Verloren",
   "resultDraw": "Unentschieden",
   "about": "Über",
@@ -121,25 +121,25 @@
   },
   "answerTrue": "Wahr",
   "answerFalse": "Falsch",
-  "feedbackCorrect": "{variant, select, a{Richtig} b{Genau} other{Stimmt}}",
+  "feedbackCorrect": "{variant, select, a{Richtig!} b{Genau!} other{Stimmt!}}",
   "@feedbackCorrect": {
-    "description": "Short praise after a right answer, varies per question. Shown with a full stop.",
+    "description": "Short praise after a right answer, varies per question.",
     "placeholders": {
       "variant": {
         "type": "String"
       }
     }
   },
-  "feedbackWrong": "{variant, select, a{Leider nicht} b{Knapp daneben} other{Nicht ganz}}",
+  "feedbackWrong": "{variant, select, a{Leider falsch} b{Knapp daneben} other{Nicht ganz}}",
   "@feedbackWrong": {
-    "description": "Short reaction after a wrong answer, varies per question. Shown with a full stop.",
+    "description": "Short reaction after a wrong answer, varies per question.",
     "placeholders": {
       "variant": {
         "type": "String"
       }
     }
   },
-  "feedbackTimeout": "Die Zeit ist um",
+  "feedbackTimeout": "Zeit abgelaufen",
   "roundResultTitle": "Runde {round}",
   "@roundResultTitle": {
     "placeholders": {
@@ -185,7 +185,7 @@
   },
   "rematch": "Revanche",
   "aboutTitle": "Über diese App",
-  "aboutText": "Ein Quiz für zwei. Fordere andere heraus und beantworte abwechselnd mit ihnen Fragen aus verschiedenen Kategorien.",
+  "aboutText": "Noch eine Quiz-App, ja. Hier forderst du andere heraus, und ihr beantwortet abwechselnd dieselben Fragen aus verschiedenen Kategorien.",
   "aboutCreditsTitle": "Fragen",
   "aboutCredits": "Die Fragen stammen aus der Open Trivia Database (opentdb.com) und stehen unter der Lizenz Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International (CC BY-SA 4.0). Sie wurden ins Deutsche übersetzt.",
   "aboutLicenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.de",

@@ -60,11 +60,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1)); // the search spinner never settles
 
-    expect(find.text('DU BIST AM ZUG'), findsOneWidget);
-    expect(find.text('GEGNER AM ZUG'), findsOneWidget);
-    expect(find.text('BEENDET'), findsOneWidget);
+    expect(find.text('Du bist am Zug'), findsOneWidget);
+    expect(find.text('Gegner am Zug'), findsOneWidget);
+    expect(find.text('Beendet'), findsOneWidget);
     expect(find.text('Anna'), findsOneWidget);
-    expect(find.text('Gewonnen'), findsOneWidget);
+    expect(find.text('Gewonnen!'), findsOneWidget);
     expect(find.text('Suche zufälligen Gegner …'), findsOneWidget);
   });
 
@@ -120,7 +120,7 @@ void main() {
     await tester.pump();
 
     expect(sentChoice, 1);
-    expect(find.text('Leider nicht.', findRichText: true), findsOneWidget);
+    expect(find.text('Leider falsch'), findsOneWidget);
     expect(find.byIcon(Icons.check), findsOneWidget); // "Wahr" is marked as correct
     expect(find.byIcon(Icons.close), findsOneWidget);
   });

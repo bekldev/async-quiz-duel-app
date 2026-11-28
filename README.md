@@ -1,6 +1,6 @@
-# Quizduell
+# Just Another Quiz App
 
-An asynchronous, turn-based 1v1 quiz game for Android and iOS with a small backend.
+An asynchronous, turn-based 1v1 quiz game for Android and iOS with a small backend. The app is German only for now and is called "Die 100ste Quiz-App" there.
 
 ```
 server/   Node.js + TypeScript + Fastify + SQLite (REST/JSON)
@@ -148,13 +148,14 @@ lib/
 
 ### Visual identity
 
-The look is ink on paper: a deep ink blue on warm off-white (inverted in dark mode) with brass as the only accent. Headlines, scores and questions use the serif Fraunces, the interface uses Source Sans 3. A brass full stop is the recurring detail (logo "Q.", "Quizduell.", "Gewonnen."). Playful touches are kept small: letter badges A to D on the answers, a round countdown, answer boxes instead of dots, a short lift or shake when an answer is revealed and a seal for the final score.
+Deep ink blue on warm off-white (inverted in dark mode), with brass as the only accent color. Headlines, scores and questions use the serif Fraunces, the interface uses Source Sans 3. The logo is a small stack of cards with a question mark on top, a nod to the name. Answers carry the letters A to D, the timer is a round countdown, results are shown as small boxes, a revealed answer briefly lifts (right) or shakes (wrong), and the final score sits in a round seal.
 
 - Colors, fonts and component styles live in `app/lib/ui/theme.dart` (`QuizPalette` holds the brand colors for light and dark).
 - Brand widgets are in `app/lib/ui/widgets/` (`brand.dart`, `paper.dart`, `answer_button.dart`, `countdown_ring.dart`, `result_seal.dart`, `category_icon.dart`).
+- The name under the launcher icon is set in `android/app/src/main/res/values/strings.xml` and as `CFBundleDisplayName` in `ios/Runner/Info.plist`. The in-app name is `appTitle` in `app_de.arb`. Internal identifiers (package name, application id `de.quizduell.quiz_duel`, bundle id) keep their old names, because changing the application id would make already installed APKs unable to update.
 - Category icons are mapped from the language-neutral category keys in `category_icon.dart`.
 - The fonts are bundled in `app/assets/fonts` as static, Latin-subset instances (Fraunces at weight 500 and 600 with SOFT 50, Source Sans 3 at 400, 600 and 700). The app makes no requests to font services. Characters outside the subset, such as Japanese, fall back to the system font.
-- Launcher icons, the adaptive Android icon (with a monochrome layer for themed icons) and the launch screens use the same "Q." motif. The launch screen colors are in `android/app/src/main/res/values*/colors.xml` and `ios/Runner/Assets.xcassets/LaunchBackground.colorset`.
+- Launcher icons, the adaptive Android icon (with a monochrome layer for themed icons) and the launch screens use the same card stack as `LogoMark` in `brand.dart`. The launch screen colors are in `android/app/src/main/res/values*/colors.xml` and `ios/Runner/Assets.xcassets/LaunchBackground.colorset`.
 
 ## CI/CD
 
@@ -285,7 +286,7 @@ Tournaments, leagues, ranks, coins, shops, ads, chat, achievements, daily challe
 
 ## Extension points
 
-**More languages.** On the server, add rows for the new locale to `question_translations` and `category_translations` (labels in `server/src/seed/categories.ts`, the import locale in `server/src/seed/seed.ts`) and add the locale to `supportedLocales` in `server/src/config.ts`. In the app, add `app/lib/l10n/app_<locale>.arb` with the same keys as `app_de.arb` and the locale to the `CFBundleLocalizations` list in `app/ios/Runner/Info.plist`. Flutter then offers the locale automatically and the app sends it as `Accept-Language`.
+**More languages.** On the server, add rows for the new locale to `question_translations` and `category_translations` (labels in `server/src/seed/categories.ts`, the import locale in `server/src/seed/seed.ts`) and add the locale to `supportedLocales` in `server/src/config.ts`. In the app, add `app/lib/l10n/app_<locale>.arb` with the same keys as `app_de.arb` and the locale to the `CFBundleLocalizations` list in `app/ios/Runner/Info.plist`. For a translated name under the launcher icon, add `app/android/app/src/main/res/values-<lang>/strings.xml` and an `InfoPlist.strings` file for that language in Xcode. Flutter then offers the locale automatically and the app sends it as `Accept-Language`.
 
 **Push notifications.** Every game state change on the server goes through `server/src/services/events.ts` (`game_created`, `turn_changed`, `game_finished`). A push sender only needs to subscribe there with `onGameEvent` and store device tokens per user. In the app, polling lives in `app/lib/ui/widgets/poller.dart` (every 15 seconds and when the app returns to the foreground) and can be reduced once pushes exist.
 

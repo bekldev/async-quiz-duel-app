@@ -62,7 +62,7 @@ class _NicknameScreenState extends ConsumerState<NicknameScreen> {
                   children: [
                     const FadeIn(child: LogoMark(size: 76)),
                     const SizedBox(height: 20),
-                    FadeIn(index: 1, child: Wordmark(title: l10n.appTitle, fontSize: 44)),
+                    FadeIn(index: 1, child: Wordmark(title: l10n.appTitle, fontSize: 40)),
                     const SizedBox(height: 32),
                     FadeIn(index: 2, child: Text(l10n.nicknameTitle, style: context.text.headlineSmall)),
                     const SizedBox(height: 8),

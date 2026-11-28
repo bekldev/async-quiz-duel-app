@@ -31,7 +31,7 @@ class GameListScreen extends ConsumerWidget {
             children: [
               const LogoMark(size: 34),
               const SizedBox(width: 12),
-              DotText(l10n.appTitle),
+              Flexible(child: Text(l10n.appTitle, overflow: TextOverflow.ellipsis)),
             ],
           ),
           actions: [
@@ -112,13 +112,9 @@ class _EmptyState extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(32, 72, 32, 32),
       children: [
-        FadeIn(
-          child: Text('?',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontFamily: serif, fontWeight: FontWeight.w600, fontSize: 120, height: 1, color: p.brass)),
-        ),
-        const SizedBox(height: 16),
-        FadeIn(index: 1, child: DotText(l10n.noGames, textAlign: TextAlign.center, style: context.text.headlineSmall)),
+        const FadeIn(child: Center(child: LogoMark(size: 112))),
+        const SizedBox(height: 28),
+        FadeIn(index: 1, child: Text(l10n.noGames, textAlign: TextAlign.center, style: context.text.headlineSmall)),
         const SizedBox(height: 8),
         FadeIn(
           index: 2,
@@ -137,16 +133,8 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
-      child: Text(
-        title.toUpperCase(),
-        style: TextStyle(
-          color: context.palette.brassText,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.4,
-          fontSize: 13,
-        ),
-      ),
+      padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+      child: Text(title, style: context.text.titleLarge!.copyWith(fontSize: 20)),
     );
   }
 }
