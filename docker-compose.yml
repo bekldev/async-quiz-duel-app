@@ -1,0 +1,20 @@
+services:
+  server:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      # The server expects to run behind your reverse proxy.
+      TRUST_PROXY: "true"
+    ports:
+      # Only reachable from this host by default. Set BIND_ADDRESS=0.0.0.0 to expose it on the network.
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-3000}:3000"
+    volumes:
+      - quizduel-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  quizduel-data:
