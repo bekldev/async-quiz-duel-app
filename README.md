@@ -112,7 +112,9 @@ cd app
 flutter build apk --release --dart-define=API_BASE_URL=https://quiz.example.com
 ```
 
-The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. For the Play Store build an app bundle with `flutter build appbundle --release --dart-define=API_BASE_URL=...`. The release build is still signed with the debug key from the Flutter template. Add your own keystore in `android/app/build.gradle.kts` before publishing ([Flutter docs](https://docs.flutter.dev/deployment/android#sign-the-app)). The application id is `de.quizduell.quiz_duel`.
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`. For the Play Store build an app bundle with `flutter build appbundle --release --dart-define=API_BASE_URL=...`. The application id is `de.quizduell.quiz_duel`.
+
+Release builds are signed with the key described in `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Without that file they fall back to the debug key. The file and all keystores are ignored by git. Usually the release workflow (see below) takes care of signing.
 
 ### Build for iOS
 
@@ -153,6 +155,53 @@ The look is ink on paper: a deep ink blue on warm off-white (inverted in dark mo
 - Category icons are mapped from the language-neutral category keys in `category_icon.dart`.
 - The fonts are bundled in `app/assets/fonts` as static, Latin-subset instances (Fraunces at weight 500 and 600 with SOFT 50, Source Sans 3 at 400, 600 and 700). The app makes no requests to font services. Characters outside the subset, such as Japanese, fall back to the system font.
 - Launcher icons, the adaptive Android icon (with a monochrome layer for themed icons) and the launch screens use the same "Q." motif. The launch screen colors are in `android/app/src/main/res/values*/colors.xml` and `ios/Runner/Assets.xcassets/LaunchBackground.colorset`.
+
+## CI/CD
+
+Both workflows live in `.github/workflows`.
+
+**CI (`ci.yml`)** runs on every push to a branch and on pull requests:
+
+- Server: `npm ci`, type check, tests, build.
+- Docker: builds the server image, starts it and checks `/health` (which also proves the question import works).
+- App: `flutter pub get`, checks that the generated localization files match `app_de.arb`, `flutter analyze`, `flutter test`.
+
+**Release (`release.yml`)** runs when a version tag is pushed. It first runs the full CI, then builds a signed release APK and publishes it as a GitHub release, together with a SHA-256 checksum and generated release notes. Tags with a suffix such as `v1.1.0-beta.1` become pre-releases. The version name comes from the tag, the build number (Android `versionCode`) is the workflow run number, so it always increases.
+
+To publish a release:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Starting the release workflow manually (Actions > Release > Run workflow) builds the APK as a downloadable workflow artifact without creating a release. This is handy to test the pipeline.
+
+One-time setup under Settings > Secrets and variables > Actions:
+
+| Name | Kind | Needed | Meaning |
+|---|---|---|---|
+| `API_BASE_URL` | Variable | For tag releases | HTTPS address of your server, e.g. `https://quiz.example.com` |
+| `ANDROID_KEYSTORE_BASE64` | Secret | Recommended | Release keystore, base64 encoded |
+| `ANDROID_KEYSTORE_PASSWORD` | Secret | With keystore | Keystore password |
+| `ANDROID_KEY_ALIAS` | Secret | With keystore | Key alias |
+| `ANDROID_KEY_PASSWORD` | Secret | With keystore | Key password |
+
+Create a keystore once and keep it safe. Android only installs updates signed with the same key, so losing it means users have to uninstall the app:
+
+```bash
+keytool -genkeypair -v -keystore quizduell-release.jks -alias quizduell -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then store its base64 form in `ANDROID_KEYSTORE_BASE64`:
+
+```bash
+base64 -w0 quizduell-release.jks
+```
+
+(On macOS use `base64 -i quizduell-release.jks`.) Without a keystore the pipeline still works, but signs with a throwaway debug key and says so in the release notes and the run log. A missing `API_BASE_URL` stops tag releases, because such an APK could not reach any server.
+
+iOS builds are not part of the pipeline. They need macOS runners, an Apple developer account and signing certificates.
 
 ## REST API
 

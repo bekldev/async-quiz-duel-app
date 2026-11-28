@@ -1,0 +1,78 @@
+name: CI
+
+# Runs on every push to a branch and on pull requests.
+# The release workflow calls it as well, so a release is only built from tested code.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+  FLUTTER_VERSION: '3.50.1'
+
+jobs:
+  server:
+    name: Server tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      # better-sqlite3 ships prebuilt binaries, so install scripts are not needed (same as the Dockerfile).
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build -t quizduel-server:ci server
+      - name: Start container and check health
+        run: |
+          docker run -d --name quizduel -p 3000:3000 quizduel-server:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/health; then
+              echo
+              docker logs quizduel 2>&1 | grep imported
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs quizduel
+          exit 1
+
+  app:
+    name: App tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Check that generated localizations are up to date
+        run: |
+          flutter gen-l10n
+          git diff --exit-code -- lib/l10n
+      - run: flutter analyze
+      - run: flutter test
