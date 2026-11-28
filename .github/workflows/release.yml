@@ -5,7 +5,7 @@ name: Release
 # Running the workflow manually builds the APK as a workflow artifact only, without a release.
 #
 # Configuration (Settings > Secrets and variables > Actions):
-#   Variable API_BASE_URL            HTTPS address of the game server. Required for tag releases.
+#   Secret API_BASE_URL              HTTPS address of the game server. Required for tag releases.
 #   Secret ANDROID_KEYSTORE_BASE64   Release keystore (.jks), base64 encoded.    Optional, all four
 #   Secret ANDROID_KEYSTORE_PASSWORD Keystore password.                           together. Without
 #   Secret ANDROID_KEY_ALIAS         Key alias.                                    them the APK is
@@ -68,17 +68,20 @@ jobs:
 
       - name: Check server address
         env:
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
           IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |
           if [ -z "$API_BASE_URL" ]; then
             if [ "$IS_TAG" = "true" ]; then
-              echo "::error::Repository variable API_BASE_URL is not set. A release APK needs the address of your server."
+              echo "::error::Repository secret API_BASE_URL is not set. A release APK needs the address of your server."
               exit 1
             fi
             echo "::warning::API_BASE_URL is not set. This test build talks to a server on the development machine."
           elif [[ "$API_BASE_URL" != https://* ]]; then
             echo "::error::API_BASE_URL must start with https:// (release builds do not allow plain HTTP)."
+            exit 1
+          elif [[ "$API_BASE_URL" == */ ]]; then
+            echo "::error::API_BASE_URL must not end with a slash."
             exit 1
           fi
 
@@ -120,7 +123,7 @@ jobs:
 
       - name: Build APK
         env:
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           args=(--release --build-name "$VERSION" --build-number "$GITHUB_RUN_NUMBER")

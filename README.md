@@ -181,7 +181,7 @@ One-time setup under Settings > Secrets and variables > Actions:
 
 | Name | Kind | Needed | Meaning |
 |---|---|---|---|
-| `API_BASE_URL` | Variable | For tag releases | HTTPS address of your server, e.g. `https://quiz.example.com` |
+| `API_BASE_URL` | Secret | For tag releases | HTTPS address of your server without a trailing slash, e.g. `https://quiz.example.com`. Kept out of the repository, although it ends up readable in the APK |
 | `ANDROID_KEYSTORE_BASE64` | Secret | Recommended | Release keystore, base64 encoded |
 | `ANDROID_KEYSTORE_PASSWORD` | Secret | With keystore | Keystore password |
 | `ANDROID_KEY_ALIAS` | Secret | With keystore | Key alias |
@@ -190,7 +190,7 @@ One-time setup under Settings > Secrets and variables > Actions:
 Create a keystore once and keep it safe. Android only installs updates signed with the same key, so losing it means users have to uninstall the app:
 
 ```bash
-keytool -genkeypair -v -keystore quizduell-release.jks -alias quizduell -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore quizduell-release.jks -storetype PKCS12 -alias quizduell -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 Then store its base64 form in `ANDROID_KEYSTORE_BASE64`:
@@ -199,7 +199,7 @@ Then store its base64 form in `ANDROID_KEYSTORE_BASE64`:
 base64 -w0 quizduell-release.jks
 ```
 
-(On macOS use `base64 -i quizduell-release.jks`.) Without a keystore the pipeline still works, but signs with a throwaway debug key and says so in the release notes and the run log. A missing `API_BASE_URL` stops tag releases, because such an APK could not reach any server.
+(On macOS use `base64 -i quizduell-release.jks`.) With the PKCS12 format there is only one password, so `ANDROID_KEY_PASSWORD` is the same as `ANDROID_KEYSTORE_PASSWORD`. Create the keystore outside the repository, the `.gitignore` only covers keystores inside `app/android`. Without a keystore the pipeline still works, but signs with a throwaway debug key and says so in the release notes and the run log. A missing `API_BASE_URL` stops tag releases, because such an APK could not reach any server.
 
 iOS builds are not part of the pipeline. They need macOS runners, an Apple developer account and signing certificates.
 
