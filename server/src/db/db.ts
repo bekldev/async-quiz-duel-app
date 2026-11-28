@@ -2,7 +2,8 @@ import Database from 'better-sqlite3';
 
 export type Db = Database.Database;
 
-const SCHEMA = `
+/** Schema of the first release. Later changes go into MIGRATIONS. */
+export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id          INTEGER PRIMARY KEY,
   nickname    TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -97,10 +98,39 @@ CREATE TABLE IF NOT EXISTS matchmaking_queue (
 );
 `;
 
+/**
+ * Schema changes after the first release. Each entry runs exactly once, in order,
+ * tracked by SQLite's user_version. Append new entries, never edit old ones.
+ */
+const MIGRATIONS: string[] = [
+  // 1: difficulty per game and per matchmaking search, device tokens for push notifications
+  `ALTER TABLE games ADD COLUMN difficulty TEXT NOT NULL DEFAULT 'mixed';
+   ALTER TABLE matchmaking_queue ADD COLUMN difficulty TEXT NOT NULL DEFAULT 'mixed';
+   CREATE TABLE push_tokens (
+     token      TEXT PRIMARY KEY,
+     user_id    INTEGER NOT NULL REFERENCES users(id),
+     platform   TEXT NOT NULL,
+     locale     TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   );
+   CREATE INDEX push_tokens_user ON push_tokens(user_id);`,
+];
+
+export function migrate(db: Db): void {
+  const version = db.pragma('user_version', { simple: true }) as number;
+  for (let v = version; v < MIGRATIONS.length; v++) {
+    db.transaction(() => {
+      db.exec(MIGRATIONS[v]);
+      db.pragma(`user_version = ${v + 1}`);
+    })();
+  }
+}
+
 export function openDb(path: string): Db {
   const db = new Database(path);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
 }

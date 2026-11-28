@@ -24,7 +24,8 @@ class GameScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final game = ref.watch(gameProvider(gameId));
     return game.when(
-      data: (game) => game.isFinished ? GameResultScreen(game: game) : _ActiveGame(game: game),
+      data: (data) =>
+          data.isFinished ? GameResultScreen(game: data) : _ActiveGame(game: data, refreshing: game.isLoading),
       loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
       error: (error, _) => Scaffold(
         appBar: AppBar(),
@@ -53,9 +54,13 @@ void openRound(BuildContext context, Game game, Round round) {
 }
 
 class _ActiveGame extends ConsumerWidget {
-  const _ActiveGame({required this.game});
+  const _ActiveGame({required this.game, required this.refreshing});
 
   final Game game;
+
+  /// True while a newer state is loading. The action buttons wait for it,
+  /// so they never offer a move based on the state from before the last move.
+  final bool refreshing;
 
   Future<void> _resign(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
@@ -107,7 +112,13 @@ class _ActiveGame extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
-                ScoreHeader(game: game, subtitle: l10n.roundOf(game.currentRound + 1, game.totalRounds)),
+                ScoreHeader(
+                  game: game,
+                  subtitle: [
+                    l10n.roundOf(game.currentRound + 1, game.totalRounds),
+                    if (game.difficulty != Difficulty.mixed) l10n.difficultyName(game.difficulty.name),
+                  ].join(' · '),
+                ),
                 const SizedBox(height: 24),
                 RoundsTable(game: game, onRoundTap: (round) => openRound(context, game, round)),
               ],
@@ -118,6 +129,7 @@ class _ActiveGame extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: switch (game.nextAction) {
+              _ when refreshing => const SizedBox(height: 56, child: Center(child: CircularProgressIndicator())),
               NextAction.chooseCategory => FilledButton(
                   onPressed: () => playTurn(context, ref, game),
                   child: Text(l10n.chooseCategory),

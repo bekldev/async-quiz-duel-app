@@ -6,10 +6,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:quiz_duel/app.dart';
+import 'package:quiz_duel/domain/models.dart';
 import 'package:quiz_duel/data/api_client.dart';
+import 'package:quiz_duel/data/settings_storage.dart';
 import 'package:quiz_duel/l10n/app_localizations.dart';
 import 'package:quiz_duel/ui/screens/game_list_screen.dart';
 import 'package:quiz_duel/ui/screens/question_screen.dart';
+import 'package:quiz_duel/ui/screens/round_result_screen.dart';
+import 'package:quiz_duel/ui/screens/settings_screen.dart';
 import 'package:quiz_duel/ui/providers.dart';
 import 'package:quiz_duel/ui/theme.dart';
 
@@ -30,7 +34,7 @@ Map<String, dynamic> gameJson({required int id, required String opponent, bool y
     };
 
 /// Wraps [child] in the app's providers and localization with a fake server.
-Widget harness(Widget child, Future<http.Response> Function(http.Request) server) {
+Widget harness(Widget child, Future<http.Response> Function(http.Request) server, {Locale locale = const Locale('de')}) {
   final api = ApiClient(baseUrl: 'http://test', locale: 'de', httpClient: MockClient(server))..token = 't';
   return ProviderScope(
     retry: (_, _) => null,
@@ -39,6 +43,7 @@ Widget harness(Widget child, Future<http.Response> Function(http.Request) server
       theme: buildTheme(Brightness.light),
       localizationsDelegates: localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
       home: child,
     ),
   );
@@ -95,6 +100,7 @@ void main() {
           'answers': null,
           'timeLimitMs': 20000,
           'remainingMs': 20000,
+          'opponent': {'id': 7, 'nickname': 'Ben'},
         });
       }
       sentChoice = (jsonDecode(request.body) as Map)['choice'];
@@ -105,6 +111,7 @@ void main() {
         'correctIndex': 0,
         'roundDone': false,
         'gameFinished': false,
+        'opponent': {'choice': 0, 'correct': true},
       });
     }));
     await tester.pump();
@@ -123,5 +130,117 @@ void main() {
     expect(find.text('Leider falsch'), findsOneWidget);
     expect(find.byIcon(Icons.check), findsOneWidget); // "Wahr" is marked as correct
     expect(find.byIcon(Icons.close), findsOneWidget);
+    // The opponent picked "Wahr": their initial marks that answer.
+    expect(find.text('B'), findsOneWidget);
+    expect(find.text('Ben lag richtig.'), findsOneWidget);
   });
+
+  testWidgets('shows English texts for an English device', (tester) async {
+    await tester.pumpWidget(harness(const GameListScreen(), (request) async {
+      return json({
+        'yourTurn': [gameJson(id: 1, opponent: 'Anna')],
+        'theirTurn': <Object>[],
+        'finished': [gameJson(id: 3, opponent: 'Cleo', yourTurn: false, result: 'won')],
+        'searching': false,
+      });
+    }, locale: const Locale('en')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Just Another Quiz App'), findsOneWidget);
+    expect(find.text('Your turn'), findsOneWidget);
+    expect(find.text('You won!'), findsOneWidget);
+  });
+
+  testWidgets('"Next" after a round goes back to the overview, never straight to the category choice', (tester) async {
+    // The server says the user starts the next round. The app must still not open the category screen
+    // from the round result, since that screen may be showing an outdated state.
+    final game = gameJson(id: 1, opponent: 'Anna')
+      ..['nextAction'] = 'choose_category'
+      ..['categoryOptions'] = [
+        {'key': 'art', 'name': 'Kunst'},
+      ]
+      ..['rounds'] = [
+        {
+          'index': 0,
+          'category': {'key': 'art', 'name': 'Kunst'},
+          'startedByMe': false,
+          'myResults': [true, true, false],
+          'opponentResults': [true, false, false],
+          'questions': <Object>[],
+        },
+      ];
+    await tester.pumpWidget(harness(
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const RoundResultScreen(gameId: 1, roundIndex: 0, continuePlay: true),
+            )),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+      (request) async => json(game),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Runde 1'), findsOneWidget);
+
+    await tester.tap(find.text('Weiter'));
+    await tester.pumpAndSettle();
+    expect(find.text('open'), findsOneWidget);
+    expect(find.text('Wähle eine Kategorie'), findsNothing);
+  });
+
+  testWidgets('the language can be changed in the settings and is saved', (tester) async {
+    final storage = _MemorySettings();
+    final api = ApiClient(baseUrl: 'http://test', locale: 'de', httpClient: MockClient((_) async => json({})));
+    await tester.pumpWidget(ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        settingsStorageProvider.overrideWithValue(storage),
+        savedLanguageProvider.overrideWithValue('de'),
+        sessionProvider.overrideWith(() => _NoSession()),
+      ],
+      child: Consumer(
+        builder: (context, ref, _) {
+          final language = ref.watch(languageProvider);
+          return MaterialApp(
+            locale: language == null ? null : Locale(language),
+            localizationsDelegates: localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const SettingsScreen(),
+          );
+        },
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Einstellungen'), findsOneWidget);
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(api.locale, 'en'); // questions and notifications follow the new language
+    expect(storage.saved, 'en');
+
+    await tester.tap(find.text('Device language'));
+    await tester.pumpAndSettle();
+    expect(storage.saved, isNull);
+  });
+}
+
+class _MemorySettings implements SettingsStorage {
+  String? saved;
+
+  @override
+  Future<String?> language() async => saved;
+
+  @override
+  Future<void> setLanguage(String? code) async => saved = code;
+}
+
+class _NoSession extends SessionNotifier {
+  @override
+  Future<User?> build() async => null;
 }

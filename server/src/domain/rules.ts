@@ -12,6 +12,10 @@ export const INACTIVITY_LIMIT_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type QuestionType = 'multiple' | 'boolean';
 
+/** Question difficulty of a game. 'mixed' uses all questions. */
+export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard'] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
 /** Player 1 starts round 0, then the starting player alternates. */
 export function starterOf(roundIndex: number, player1: number, player2: number): number {
   return roundIndex % 2 === 0 ? player1 : player2;
@@ -134,6 +138,20 @@ export function isCorrectChoice(
   if (choice === null) return false;
   if (type === 'boolean') return (choice === 0) === correctBool;
   return optionOrder !== null && optionOrder[choice] === 0;
+}
+
+/**
+ * Translates the choice of one player into the answer order shown to another player.
+ * Multiple choice answers are shuffled per player, true/false answers are not.
+ */
+export function translateChoice(
+  type: QuestionType,
+  choice: number | null,
+  fromOrder: number[] | null,
+  toOrder: number[] | null,
+): number | null {
+  if (choice === null || type === 'boolean') return choice;
+  return toOrder!.indexOf(fromOrder![choice]);
 }
 
 /** The displayed index of the correct answer. */

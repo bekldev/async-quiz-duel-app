@@ -2,9 +2,13 @@ import Fastify, { type FastifyRequest } from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 import { config } from './config.js';
 import type { Db } from './db/db.js';
+import { DIFFICULTIES } from './domain/rules.js';
+import type { PushSender } from './push/fcm.js';
+import { startPushNotifications } from './push/notifier.js';
 import { ApiError } from './services/errors.js';
 import { GameService, type Clock } from './services/games.js';
 import { isSearching, joinQueue, leaveQueue } from './services/matchmaking.js';
+import { removeToken, saveToken } from './services/push-tokens.js';
 import { createUser, type User, userByNickname, userByToken } from './services/users.js';
 
 declare module 'fastify' {
@@ -18,7 +22,11 @@ export interface AppOptions {
   now?: Clock;
   random?: () => number;
   logger?: boolean;
+  /** Sends push notifications for game events when set. */
+  pushSender?: PushSender;
 }
+
+const difficulty = { type: 'string', enum: DIFFICULTIES } as const;
 
 const idParams = {
   type: 'object',
@@ -36,9 +44,13 @@ function localeOf(request: FastifyRequest): string {
   return config.defaultLocale;
 }
 
-export async function buildApp({ db, now = Date.now, random = Math.random, logger = false }: AppOptions) {
+export async function buildApp({ db, now = Date.now, random = Math.random, logger = false, pushSender }: AppOptions) {
   const app = Fastify({ logger, bodyLimit: 16 * 1024, trustProxy: config.trustProxy });
   const games = new GameService(db, now, random);
+  if (pushSender) {
+    const stop = startPushNotifications(db, pushSender, (msg) => app.log.error(msg));
+    app.addHook('onClose', async () => stop());
+  }
 
   await app.register(rateLimit, { global: false });
 
@@ -86,35 +98,77 @@ export async function buildApp({ db, now = Date.now, random = Math.random, logge
 
     authed.get('/me', async (request) => request.user);
 
+    // Device token for push notifications. The language of the notifications follows Accept-Language.
+    authed.put<{ Body: { token: string; platform: 'android' | 'ios' } }>(
+      '/me/push-token',
+      {
+        schema: {
+          body: {
+            type: 'object',
+            required: ['token', 'platform'],
+            properties: {
+              token: { type: 'string', minLength: 1, maxLength: 4096 },
+              platform: { type: 'string', enum: ['android', 'ios'] },
+            },
+          },
+        },
+      },
+      async (request, reply) => {
+        saveToken(db, request.user.id, request.body.token, request.body.platform, localeOf(request), now());
+        return reply.status(204).send();
+      },
+    );
+
+    authed.delete<{ Body: { token: string } }>(
+      '/me/push-token',
+      {
+        schema: {
+          body: {
+            type: 'object',
+            required: ['token'],
+            properties: { token: { type: 'string', minLength: 1, maxLength: 4096 } },
+          },
+        },
+      },
+      async (request, reply) => {
+        removeToken(db, request.user.id, request.body.token);
+        return reply.status(204).send();
+      },
+    );
+
     authed.get('/games', async (request) => {
       games.expireStaleGames();
       return { ...games.listGames(request.user.id, localeOf(request)), searching: isSearching(db, request.user.id) };
     });
 
-    authed.post<{ Body: { opponentNickname: string } }>(
+    authed.post<{ Body: { opponentNickname: string; difficulty?: (typeof DIFFICULTIES)[number] } }>(
       '/games',
       {
         schema: {
           body: {
             type: 'object',
             required: ['opponentNickname'],
-            properties: { opponentNickname: { type: 'string', minLength: 1, maxLength: 64 } },
+            properties: { opponentNickname: { type: 'string', minLength: 1, maxLength: 64 }, difficulty },
           },
         },
       },
       async (request, reply) => {
         const opponent = userByNickname(db, request.body.opponentNickname);
         if (!opponent) throw new ApiError(404, 'user_not_found');
-        const id = games.createGame(request.user.id, opponent.id);
+        const id = games.createGame(request.user.id, opponent.id, request.body.difficulty ?? 'mixed');
         return reply.status(201).send(games.getGame(id, request.user.id, localeOf(request)));
       },
     );
 
-    authed.post('/matchmaking', async (request) => {
-      const result = joinQueue(db, games, request.user.id, now());
-      if (result.status === 'queued') return { status: 'queued' };
-      return { status: 'matched', game: games.getGame(result.gameId, request.user.id, localeOf(request)) };
-    });
+    authed.post<{ Body: { difficulty?: (typeof DIFFICULTIES)[number] } | undefined }>(
+      '/matchmaking',
+      { schema: { body: { type: ['object', 'null'], properties: { difficulty } } } },
+      async (request) => {
+        const result = joinQueue(db, games, request.user.id, now(), request.body?.difficulty ?? 'mixed');
+        if (result.status === 'queued') return { status: 'queued' };
+        return { status: 'matched', game: games.getGame(result.gameId, request.user.id, localeOf(request)) };
+      },
+    );
 
     authed.delete('/matchmaking', async (request, reply) => {
       leaveQueue(db, request.user.id);

@@ -4,6 +4,7 @@ import {
   CATEGORY_CHOICES,
   QUESTIONS_PER_ROUND,
   ROUNDS_PER_GAME,
+  type Difficulty,
   type Outcome,
   type QuestionType,
   type RoundProgress,
@@ -21,6 +22,7 @@ import {
   resignOutcome,
   shuffle,
   starterOf,
+  translateChoice,
   INACTIVITY_LIMIT_MS,
 } from '../domain/rules.js';
 import { ApiError } from './errors.js';
@@ -38,6 +40,7 @@ interface GameRow {
   turn_user_id: number | null;
   winner_id: number | null;
   end_reason: EndReason | null;
+  difficulty: Difficulty;
   created_at: number;
   last_move_at: number;
 }
@@ -85,6 +88,13 @@ export interface QuestionView {
   answers: string[] | null;
   timeLimitMs: number;
   remainingMs: number;
+  opponent: { id: number; nickname: string };
+}
+
+/** How the opponent answered a question, in the answer order shown to the viewer. */
+export interface OpponentAnswer {
+  choice: number | null;
+  correct: boolean;
 }
 
 export interface AnswerResult {
@@ -94,6 +104,8 @@ export interface AnswerResult {
   correctIndex: number;
   roundDone: boolean;
   gameFinished: boolean;
+  /** Set if the opponent already answered this question. */
+  opponent: OpponentAnswer | null;
 }
 
 export type Clock = () => number;
@@ -107,20 +119,20 @@ export class GameService {
 
   // ---------------------------------------------------------------- commands
 
-  createGame(player1: number, player2: number): number {
+  createGame(player1: number, player2: number, difficulty: Difficulty = 'mixed'): number {
     if (player1 === player2) throw new ApiError(400, 'cannot_play_yourself');
     return this.db.transaction(() => {
       const now = this.now();
       const id = Number(
         this.db
           .prepare(
-            `INSERT INTO games (player1_id, player2_id, status, current_round, turn_user_id, created_at, last_move_at)
-             VALUES (?, ?, 'active', 0, ?, ?, ?)`,
+            `INSERT INTO games (player1_id, player2_id, status, current_round, turn_user_id, difficulty, created_at, last_move_at)
+             VALUES (?, ?, 'active', 0, ?, ?, ?, ?)`,
           )
-          .run(player1, player2, player1, now, now).lastInsertRowid,
+          .run(player1, player2, player1, difficulty, now, now).lastInsertRowid,
       );
-      if (!this.createRound(id, 0, player1)) throw new ApiError(503, 'not_enough_questions');
-      emitGameEvent({ type: 'game_created', gameId: id, userIds: [player1, player2] });
+      if (!this.createRound(id, 0, player1, difficulty)) throw new ApiError(503, 'not_enough_questions');
+      emitGameEvent({ type: 'game_created', gameId: id, userIds: [player1, player2], actorId: player1 });
       return id;
     })();
   }
@@ -141,9 +153,10 @@ export class GameService {
       const candidates = this.db
         .prepare(
           `SELECT id, type FROM questions
-           WHERE category_id = ? AND id NOT IN (SELECT question_id FROM round_questions WHERE game_id = ?)`,
+           WHERE category_id = ? AND (? = 'mixed' OR difficulty = ?)
+             AND id NOT IN (SELECT question_id FROM round_questions WHERE game_id = ?)`,
         )
-        .all(category.id, gameId) as { id: number; type: QuestionType }[];
+        .all(category.id, game.difficulty, game.difficulty, gameId) as { id: number; type: QuestionType }[];
       const picked = pickRoundQuestions(candidates, this.random);
       if (!picked) throw new ApiError(409, 'category_exhausted');
 
@@ -154,7 +167,7 @@ export class GameService {
       this.db
         .prepare('UPDATE rounds SET category_id = ? WHERE game_id = ? AND round_index = ?')
         .run(category.id, gameId, round.round_index);
-      this.advance(gameId, this.now());
+      this.advance(gameId, this.now(), userId);
     })();
   }
 
@@ -166,6 +179,7 @@ export class GameService {
     return this.db.transaction(() => {
       this.closeExpiredQuestion(gameId, userId);
       const game = this.activeGameFor(gameId, userId);
+      const opponent = userById(this.db, otherPlayer(userId, game.player1_id, game.player2_id))!;
       const round = this.round(gameId, game.current_round);
       const phase = phaseOf(this.progress(round), game.player1_id, game.player2_id);
       if (phase.kind !== 'answer' || phase.userId !== userId) throw new ApiError(409, 'no_question');
@@ -199,6 +213,7 @@ export class GameService {
         answers: answerTexts(question, answer.option_order),
         timeLimitMs: ANSWER_TIME_MS,
         remainingMs: Math.max(0, answer.served_at + ANSWER_TIME_MS - now),
+        opponent,
       };
     })();
   }
@@ -206,7 +221,7 @@ export class GameService {
   /** Grades the open question of the user. A null choice means the client timer ran out. */
   answer(gameId: number, userId: number, choice: number | null): AnswerResult {
     return this.db.transaction(() => {
-      this.activeGameFor(gameId, userId);
+      const active = this.activeGameFor(gameId, userId);
       const answer = this.openAnswer(gameId, userId);
       if (!answer) throw new ApiError(409, 'no_open_question');
       const question = this.questionAt(gameId, answer.round_index, answer.position, null);
@@ -217,12 +232,21 @@ export class GameService {
       const now = this.now();
       const timedOut = isTimedOut(answer.served_at, now);
       const result = this.recordAnswer(gameId, answer, question, timedOut ? null : choice, now);
-      const game = this.advance(gameId, now);
+      const game = this.advance(gameId, now, userId);
+      const theirs = this.db
+        .prepare(
+          `SELECT * FROM answers
+           WHERE game_id = ? AND round_index = ? AND position = ? AND user_id = ? AND answered_at IS NOT NULL`,
+        )
+        .get(gameId, answer.round_index, answer.position, otherPlayer(userId, active.player1_id, active.player2_id)) as
+        | AnswerRow
+        | undefined;
       return {
         ...result,
         timedOut: timedOut || choice === null,
         roundDone: answer.position === QUESTIONS_PER_ROUND - 1,
         gameFinished: game.status === 'finished',
+        opponent: theirs ? opponentAnswer(question.type, theirs, answer) : null,
       };
     })();
   }
@@ -230,7 +254,7 @@ export class GameService {
   resign(gameId: number, userId: number): void {
     this.db.transaction(() => {
       const game = this.activeGameFor(gameId, userId);
-      this.finish(game, resignOutcome(userId, game.player1_id, game.player2_id), 'resigned');
+      this.finish(game, resignOutcome(userId, game.player1_id, game.player2_id), 'resigned', userId);
     })();
   }
 
@@ -242,7 +266,7 @@ export class GameService {
         .all(this.now() - INACTIVITY_LIMIT_MS) as GameRow[];
       for (const game of games) {
         if (!isInactive(game.last_move_at, this.now()) || game.turn_user_id === null) continue;
-        this.finish(game, inactivityOutcome(game.turn_user_id, game.player1_id, game.player2_id), 'inactive');
+        this.finish(game, inactivityOutcome(game.turn_user_id, game.player1_id, game.player2_id), 'inactive', null);
       }
       return games.length;
     })();
@@ -251,7 +275,7 @@ export class GameService {
   rematch(gameId: number, userId: number): number {
     const game = this.gameFor(gameId, userId);
     if (game.status !== 'finished') throw new ApiError(409, 'game_not_finished');
-    return this.createGame(userId, otherPlayer(userId, game.player1_id, game.player2_id));
+    return this.createGame(userId, otherPlayer(userId, game.player1_id, game.player2_id), game.difficulty);
   }
 
   // ---------------------------------------------------------------- queries
@@ -272,23 +296,25 @@ export class GameService {
     const roundViews = rounds.map((round) => {
       const mine = answers.filter((a) => a.round_index === round.round_index && a.user_id === userId);
       const theirs = answers.filter((a) => a.round_index === round.round_index && a.user_id === opponentId);
-      const myDone = mine.filter((a) => a.answered_at !== null).length === QUESTIONS_PER_ROUND;
-      // The opponent's results of a round are only shown once the user played it, so nothing is spoiled.
-      const showTheirs = finished || myDone;
+      // The opponent's result for a question is only shown once the user answered it, so nothing is spoiled.
+      const answeredByMe = (position: number) =>
+        mine.some((a) => a.position === position && a.answered_at !== null);
+      const visibleTheirs = theirs.filter((a) => finished || answeredByMe(a.position));
       myScore += mine.filter((a) => a.correct).length;
-      if (showTheirs) opponentScore += theirs.filter((a) => a.correct).length;
+      opponentScore += visibleTheirs.filter((a) => a.correct).length;
 
       return {
         index: round.round_index,
         category: round.category_id === null ? null : this.categoryView(round.category_id, locale),
         startedByMe: round.starter_id === userId,
         myResults: resultsOf(mine),
-        opponentResults: showTheirs ? resultsOf(theirs) : [null, null, null],
+        opponentResults: resultsOf(visibleTheirs),
         // Question content only for questions this user has already answered.
         questions: mine
           .filter((a) => a.answered_at !== null)
           .map((a) => {
             const q = this.questionAt(gameId, a.round_index, a.position, locale);
+            const other = theirs.find((t) => t.position === a.position && t.answered_at !== null);
             return {
               position: a.position,
               type: q.type,
@@ -297,6 +323,7 @@ export class GameService {
               correctIndex: correctChoiceIndex(q.type, parseOrder(a.option_order), boolOf(q.correct_bool)),
               myChoice: a.choice,
               correct: a.correct === 1,
+              opponent: other ? opponentAnswer(q.type, other, a) : null,
             };
           }),
       };
@@ -322,6 +349,7 @@ export class GameService {
       endReason: game.end_reason,
       result: finished ? (game.winner_id === null ? 'draw' : game.winner_id === userId ? 'won' : 'lost') : null,
       opponent: userById(this.db, opponentId)!,
+      difficulty: game.difficulty,
       yourTurn: game.turn_user_id === userId,
       nextAction,
       categoryOptions,
@@ -361,7 +389,7 @@ export class GameService {
    * The one place where the game moves forward: completes rounds, opens the next round,
    * finishes the game and updates whose turn it is.
    */
-  private advance(gameId: number, now: number): GameRow {
+  private advance(gameId: number, now: number, actorId: number): GameRow {
     let game = this.loadGame(gameId);
     const previousTurn = game.turn_user_id;
     for (;;) {
@@ -376,11 +404,12 @@ export class GameService {
       }
       const next = game.current_round + 1;
       const opened =
-        next < ROUNDS_PER_GAME && this.createRound(gameId, next, starterOf(next, game.player1_id, game.player2_id));
+        next < ROUNDS_PER_GAME &&
+        this.createRound(gameId, next, starterOf(next, game.player1_id, game.player2_id), game.difficulty);
       if (!opened) {
         // Last round played (or no questions left): highest score wins.
         this.db.prepare('UPDATE games SET last_move_at = ? WHERE id = ?').run(now, gameId);
-        this.finish(game, decideWinner(this.scores(gameId), game.player1_id, game.player2_id), 'completed');
+        this.finish(game, decideWinner(this.scores(gameId), game.player1_id, game.player2_id), 'completed', actorId);
         return this.loadGame(gameId);
       }
       this.db.prepare('UPDATE games SET current_round = ? WHERE id = ?').run(next, gameId);
@@ -388,7 +417,7 @@ export class GameService {
     }
   }
 
-  private finish(game: GameRow, outcome: Outcome, reason: EndReason): void {
+  private finish(game: GameRow, outcome: Outcome, reason: EndReason, actorId: number | null): void {
     this.db
       .prepare(
         `UPDATE games SET status = 'finished', winner_id = ?, end_reason = ?, turn_user_id = NULL WHERE id = ?`,
@@ -399,21 +428,24 @@ export class GameService {
       gameId: game.id,
       userIds: [game.player1_id, game.player2_id],
       winnerId: outcome.winnerId,
+      reason,
+      actorId,
     });
   }
 
   /** Opens a round with random category options. Returns false if no category has enough questions left. */
-  private createRound(gameId: number, roundIndex: number, starterId: number): boolean {
+  private createRound(gameId: number, roundIndex: number, starterId: number, difficulty: Difficulty): boolean {
     const stats = this.db
       .prepare(
         `SELECT category_id AS id,
                 SUM(type = 'multiple') AS multiple,
                 SUM(type = 'boolean') AS boolean
          FROM questions
-         WHERE id NOT IN (SELECT question_id FROM round_questions WHERE game_id = ?)
+         WHERE (? = 'mixed' OR difficulty = ?)
+           AND id NOT IN (SELECT question_id FROM round_questions WHERE game_id = ?)
          GROUP BY category_id`,
       )
-      .all(gameId) as { id: number; multiple: number; boolean: number }[];
+      .all(difficulty, difficulty, gameId) as { id: number; multiple: number; boolean: number }[];
     const eligible = stats.filter((c) => canFillRound(c.multiple, c.boolean)).map((c) => c.id);
     if (eligible.length === 0) return false;
     const options = shuffle(eligible, this.random).slice(0, CATEGORY_CHOICES);
@@ -430,7 +462,7 @@ export class GameService {
     if (!answer || !isTimedOut(answer.served_at, now)) return;
     const question = this.questionAt(gameId, answer.round_index, answer.position, null);
     this.recordAnswer(gameId, answer, question, null, answer.served_at + ANSWER_TIME_MS);
-    this.advance(gameId, now);
+    this.advance(gameId, now, userId);
   }
 
   private recordAnswer(gameId: number, answer: AnswerRow, question: QuestionRow, choice: number | null, at: number) {
@@ -532,6 +564,14 @@ function resultsOf(answers: AnswerRow[]): (boolean | null)[] {
   const results: (boolean | null)[] = [null, null, null];
   for (const a of answers) if (a.answered_at !== null) results[a.position] = a.correct === 1;
   return results;
+}
+
+/** The opponent's answer translated into the answer order the viewer saw. */
+function opponentAnswer(type: QuestionType, theirs: AnswerRow, mine: AnswerRow): OpponentAnswer {
+  return {
+    choice: translateChoice(type, theirs.choice, parseOrder(theirs.option_order), parseOrder(mine.option_order)),
+    correct: theirs.correct === 1,
+  };
 }
 
 function parseOrder(raw: string | null): number[] | null {

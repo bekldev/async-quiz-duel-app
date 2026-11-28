@@ -13,6 +13,7 @@
     "build": "tsc -p tsconfig.json",
     "seed": "tsx src/seed/seed.ts",
     "seed:dist": "node dist/seed/seed.js",
+    "seed:en": "tsx src/seed/seed.ts data/quizfragen_en.json --locale en",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

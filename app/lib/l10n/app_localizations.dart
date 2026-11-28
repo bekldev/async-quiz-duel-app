@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
+import 'app_localizations_en.dart';
 
 // ignore_for_file: type=lint
 
@@ -92,7 +93,10 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('de')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('de'),
+    Locale('en'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -286,12 +290,6 @@ abstract class AppLocalizations {
   /// **'Unentschieden'**
   String get resultDraw;
 
-  /// No description provided for @about.
-  ///
-  /// In de, this message translates to:
-  /// **'Über'**
-  String get about;
-
   /// No description provided for @newGameTitle.
   ///
   /// In de, this message translates to:
@@ -333,6 +331,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Herausfordern'**
   String get challenge;
+
+  /// No description provided for @difficultyLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Schwierigkeit der Fragen'**
+  String get difficultyLabel;
+
+  /// Name of a question difficulty. level is mixed, easy, medium or hard.
+  ///
+  /// In de, this message translates to:
+  /// **'{level, select, easy{Leicht} medium{Mittel} hard{Schwer} other{Gemischt}}'**
+  String difficultyName(String level);
 
   /// No description provided for @userNotFound.
   ///
@@ -442,6 +452,30 @@ abstract class AppLocalizations {
   /// **'{variant, select, a{Leider falsch} b{Knapp daneben} other{Nicht ganz}}'**
   String feedbackWrong(String variant);
 
+  /// No description provided for @opponentWasRight.
+  ///
+  /// In de, this message translates to:
+  /// **'{opponent} lag richtig.'**
+  String opponentWasRight(String opponent);
+
+  /// No description provided for @opponentWasWrong.
+  ///
+  /// In de, this message translates to:
+  /// **'{opponent} lag falsch.'**
+  String opponentWasWrong(String opponent);
+
+  /// No description provided for @opponentTimedOut.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei {opponent} ist die Zeit abgelaufen.'**
+  String opponentTimedOut(String opponent);
+
+  /// Accessibility label of the marker on the answer the opponent chose.
+  ///
+  /// In de, this message translates to:
+  /// **'Antwort von {opponent}'**
+  String opponentAnswerLabel(String opponent);
+
   /// No description provided for @feedbackTimeout.
   ///
   /// In de, this message translates to:
@@ -502,6 +536,24 @@ abstract class AppLocalizations {
   /// **'Revanche'**
   String get rematch;
 
+  /// No description provided for @settingsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Einstellungen'**
+  String get settingsTitle;
+
+  /// No description provided for @languageTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sprache'**
+  String get languageTitle;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerätesprache'**
+  String get languageSystem;
+
   /// No description provided for @aboutTitle.
   ///
   /// In de, this message translates to:
@@ -550,7 +602,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['de'].contains(locale.languageCode);
+      <String>['de', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -561,6 +613,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'de':
       return AppLocalizationsDe();
+    case 'en':
+      return AppLocalizationsEn();
   }
 
   throw FlutterError(

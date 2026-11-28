@@ -59,7 +59,6 @@
   "resultWon": "Gewonnen!",
   "resultLost": "Verloren",
   "resultDraw": "Unentschieden",
-  "about": "Über",
   "newGameTitle": "Neues Spiel",
   "randomOpponent": "Zufälliger Gegner",
   "randomOpponentInfo": "Du wirst mit dem Spieler verbunden, der am längsten wartet.",
@@ -67,6 +66,16 @@
   "challengeByNickname": "Gegner per Nickname",
   "opponentNicknameLabel": "Nickname des Gegners",
   "challenge": "Herausfordern",
+  "difficultyLabel": "Schwierigkeit der Fragen",
+  "difficultyName": "{level, select, easy{Leicht} medium{Mittel} hard{Schwer} other{Gemischt}}",
+  "@difficultyName": {
+    "description": "Name of a question difficulty. level is mixed, easy, medium or hard.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "userNotFound": "Es gibt keinen Spieler mit diesem Nickname.",
   "cannotPlayYourself": "Du kannst nicht gegen dich selbst spielen.",
   "versus": "Du gegen {opponent}",
@@ -139,6 +148,39 @@
       }
     }
   },
+  "opponentWasRight": "{opponent} lag richtig.",
+  "@opponentWasRight": {
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
+  "opponentWasWrong": "{opponent} lag falsch.",
+  "@opponentWasWrong": {
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
+  "opponentTimedOut": "Bei {opponent} ist die Zeit abgelaufen.",
+  "@opponentTimedOut": {
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
+  "opponentAnswerLabel": "Antwort von {opponent}",
+  "@opponentAnswerLabel": {
+    "description": "Accessibility label of the marker on the answer the opponent chose.",
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
   "feedbackTimeout": "Zeit abgelaufen",
   "roundResultTitle": "Runde {round}",
   "@roundResultTitle": {
@@ -184,6 +226,9 @@
     }
   },
   "rematch": "Revanche",
+  "settingsTitle": "Einstellungen",
+  "languageTitle": "Sprache",
+  "languageSystem": "Gerätesprache",
   "aboutTitle": "Über diese App",
   "aboutText": "Noch eine Quiz-App, ja. Hier forderst du andere heraus, und ihr beantwortet abwechselnd dieselben Fragen aus verschiedenen Kategorien.",
   "aboutCreditsTitle": "Fragen",

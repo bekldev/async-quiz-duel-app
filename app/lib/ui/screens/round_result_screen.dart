@@ -11,8 +11,6 @@ import '../widgets/error_view.dart';
 import '../widgets/fade_in.dart';
 import '../widgets/paper.dart';
 import '../widgets/result_dots.dart';
-import 'category_screen.dart';
-import 'question_screen.dart';
 
 /// Shows the questions of one round with the correct answers and both players' results.
 class RoundResultScreen extends ConsumerWidget {
@@ -21,21 +19,9 @@ class RoundResultScreen extends ConsumerWidget {
   final int gameId;
   final int roundIndex;
 
-  /// True right after playing the round: shows a button to go on with the game.
+  /// True right after playing the round: shows a button back to the game overview,
+  /// which then offers whatever comes next.
   final bool continuePlay;
-
-  void _continue(BuildContext context, Game game) {
-    final next = switch (game.nextAction) {
-      NextAction.chooseCategory => CategoryScreen(game: game),
-      NextAction.answer => QuestionScreen(gameId: game.id),
-      _ => null,
-    };
-    if (next == null) {
-      Navigator.of(context).pop(); // back to the game, which shows the result if it is finished
-    } else {
-      Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => next));
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,17 +31,18 @@ class RoundResultScreen extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(title: Text(l10n.roundResultTitle(roundIndex + 1))),
+        // While the game reloads after a move, a spinner is shown instead of the old state.
         body: game.when(
+          skipLoadingOnRefresh: false,
           data: (game) => _RoundView(game: game, round: game.rounds[roundIndex]),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => ErrorView(error: error, onRetry: () => ref.invalidate(gameProvider(gameId))),
         ),
-        bottomNavigationBar: continuePlay && game.hasValue
+        bottomNavigationBar: continuePlay
             ? SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: FilledButton(
-                      onPressed: () => _continue(context, game.requireValue), child: Text(l10n.next)),
+                  child: FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.next)),
                 ),
               )
             : null,
@@ -128,7 +115,6 @@ class _QuestionReview extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final p = context.palette;
     final labels = question.answers ?? [l10n.answerTrue, l10n.answerFalse];
-    final opponent = round.opponentResults[question.position];
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Card(
@@ -148,15 +134,17 @@ class _QuestionReview extends StatelessWidget {
                   label: labels[i],
                   letter: answerLetter(i),
                   state: revealedState(i, correctIndex: question.correctIndex, choice: question.myChoice),
+                  opponentMark: question.opponent?.choice == i ? initialOf(game.opponent.nickname) : null,
+                  opponentMarkLabel: l10n.opponentAnswerLabel(game.opponent.nickname),
                 ),
-              if (opponent != null)
+              if (opponentOutcome(l10n, game.opponent.nickname, question.opponent) case final text?)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Row(
                     children: [
-                      Text(l10n.opponentResult(game.opponent.nickname), style: TextStyle(color: p.inkMuted)),
+                      ResultDots(results: [question.opponent!.correct], size: 16),
                       const SizedBox(width: 8),
-                      ResultDots(results: [opponent], size: 16),
+                      Flexible(child: Text(text, style: TextStyle(color: p.inkMuted))),
                     ],
                   ),
                 ),

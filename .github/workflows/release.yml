@@ -12,6 +12,9 @@ name: Release
 #   Secret ANDROID_KEYSTORE_PASSWORD Keystore password.                           together. Without
 #   Secret ANDROID_KEY_ALIAS         Key alias.                                    them the APK is
 #   Secret ANDROID_KEY_PASSWORD      Key password.                                 signed with a debug key.
+#   Secrets FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_SENDER_ID, FIREBASE_ANDROID_APP_ID
+#                                    Firebase settings for push notifications. Optional, without them
+#                                    the app works without push notifications.
 on:
   push:
     tags: ['v*']
@@ -146,9 +149,21 @@ jobs:
         env:
           API_BASE_URL: ${{ secrets.API_BASE_URL }}
           VERSION: ${{ steps.version.outputs.version }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+          FIREBASE_ANDROID_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
         run: |
           args=(--release --build-name "$VERSION" --build-number "$GITHUB_RUN_NUMBER")
           if [ -n "$API_BASE_URL" ]; then args+=(--dart-define "API_BASE_URL=$API_BASE_URL"); fi
+          firebase=(FIREBASE_API_KEY FIREBASE_PROJECT_ID FIREBASE_SENDER_ID FIREBASE_ANDROID_APP_ID)
+          missing=0
+          for name in "${firebase[@]}"; do
+            if [ -n "${!name}" ]; then args+=(--dart-define "$name=${!name}"); else missing=1; fi
+          done
+          if [ "$missing" = 1 ]; then
+            echo "::warning::Firebase secrets are incomplete, this APK has no push notifications."
+          fi
           flutter build apk "${args[@]}"
           mkdir -p ../dist
           cp build/app/outputs/flutter-apk/app-release.apk "../dist/just-another-quiz-app-$VERSION.apk"

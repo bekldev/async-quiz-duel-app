@@ -20,5 +20,5 @@ RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME /data
 EXPOSE 3000
-# The seed is idempotent, so questions are (re)imported on every start.
-CMD ["sh", "-c", "node dist/seed/seed.js data/quizfragen_de.json && exec node dist/index.js"]
+# The seed is idempotent, so questions and their English translations are (re)imported on every start.
+CMD ["sh", "-c", "node dist/seed/seed.js data/quizfragen_de.json && if [ -f data/quizfragen_en.json ]; then node dist/seed/seed.js data/quizfragen_en.json --locale en; fi && exec node dist/index.js"]

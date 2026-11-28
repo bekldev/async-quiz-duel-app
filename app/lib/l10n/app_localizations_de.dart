@@ -119,9 +119,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get resultDraw => 'Unentschieden';
 
   @override
-  String get about => 'Über';
-
-  @override
   String get newGameTitle => 'Neues Spiel';
 
   @override
@@ -143,6 +140,20 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get challenge => 'Herausfordern';
+
+  @override
+  String get difficultyLabel => 'Schwierigkeit der Fragen';
+
+  @override
+  String difficultyName(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'easy': 'Leicht',
+      'medium': 'Mittel',
+      'hard': 'Schwer',
+      'other': 'Gemischt',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get userNotFound => 'Es gibt keinen Spieler mit diesem Nickname.';
@@ -224,6 +235,26 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String opponentWasRight(String opponent) {
+    return '$opponent lag richtig.';
+  }
+
+  @override
+  String opponentWasWrong(String opponent) {
+    return '$opponent lag falsch.';
+  }
+
+  @override
+  String opponentTimedOut(String opponent) {
+    return 'Bei $opponent ist die Zeit abgelaufen.';
+  }
+
+  @override
+  String opponentAnswerLabel(String opponent) {
+    return 'Antwort von $opponent';
+  }
+
+  @override
   String get feedbackTimeout => 'Zeit abgelaufen';
 
   @override
@@ -262,6 +293,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get rematch => 'Revanche';
+
+  @override
+  String get settingsTitle => 'Einstellungen';
+
+  @override
+  String get languageTitle => 'Sprache';
+
+  @override
+  String get languageSystem => 'Gerätesprache';
 
   @override
   String get aboutTitle => 'Über diese App';

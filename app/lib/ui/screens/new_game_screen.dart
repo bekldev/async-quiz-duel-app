@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../navigation.dart';
 import '../providers.dart';
@@ -9,6 +10,7 @@ import '../widgets/error_view.dart';
 import '../widgets/paper.dart';
 
 /// Start a game against a random opponent or a player with a known nickname.
+/// The chosen difficulty applies to both ways.
 class NewGameScreen extends ConsumerStatefulWidget {
   const NewGameScreen({super.key});
 
@@ -18,6 +20,7 @@ class NewGameScreen extends ConsumerStatefulWidget {
 
 class _NewGameScreenState extends ConsumerState<NewGameScreen> {
   final _nickname = TextEditingController();
+  Difficulty _difficulty = Difficulty.mixed;
   bool _busy = false;
 
   @override
@@ -28,7 +31,7 @@ class _NewGameScreenState extends ConsumerState<NewGameScreen> {
 
   Future<void> _random() async {
     await _run(() async {
-      final result = await ref.read(apiClientProvider).findRandomOpponent();
+      final result = await ref.read(apiClientProvider).findRandomOpponent(_difficulty);
       if (!mounted) return;
       if (result.queued) {
         ScaffoldMessenger.of(context)
@@ -44,7 +47,7 @@ class _NewGameScreenState extends ConsumerState<NewGameScreen> {
     final nickname = _nickname.text.trim();
     if (nickname.isEmpty) return;
     await _run(() async {
-      final game = await ref.read(apiClientProvider).challenge(nickname);
+      final game = await ref.read(apiClientProvider).challenge(nickname, _difficulty);
       if (mounted) await openGame(context, ref, game.id, replace: true);
     });
   }
@@ -71,6 +74,16 @@ class _NewGameScreenState extends ConsumerState<NewGameScreen> {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            DropdownButtonFormField<Difficulty>(
+              initialValue: _difficulty,
+              decoration: InputDecoration(labelText: l10n.difficultyLabel, prefixIcon: const Icon(Icons.tune)),
+              items: [
+                for (final level in Difficulty.values)
+                  DropdownMenuItem(value: level, child: Text(l10n.difficultyName(level.name))),
+              ],
+              onChanged: _busy ? null : (level) => setState(() => _difficulty = level ?? Difficulty.mixed),
+            ),
+            const SizedBox(height: 16),
             _Option(
               icon: Icons.shuffle,
               title: l10n.randomOpponent,

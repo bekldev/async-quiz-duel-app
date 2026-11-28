@@ -5,9 +5,11 @@ export const config = {
   /** Set to true behind a reverse proxy so rate limiting uses the client IP from X-Forwarded-For. */
   trustProxy: process.env.TRUST_PROXY === 'true',
   defaultLocale: 'de',
-  supportedLocales: ['de'],
+  supportedLocales: ['de', 'en'],
   /** How often stale games are checked in the background. */
   expirySweepIntervalMs: 10 * 60 * 1000,
+  /** Firebase service account key (JSON). Push notifications are off without it. */
+  fcmServiceAccountFile: process.env.FCM_SERVICE_ACCOUNT_FILE,
   /** Registrations allowed per IP and hour. */
   registrationLimitPerHour: 10,
 };
