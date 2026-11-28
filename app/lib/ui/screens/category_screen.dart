@@ -28,6 +28,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
     setState(() => _chosen = category.key);
     try {
       await ref.read(apiClientProvider).chooseCategory(widget.game.id, category.key);
+      refreshGame(ref, widget.game.id);
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => QuestionScreen(gameId: widget.game.id)),

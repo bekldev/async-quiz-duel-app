@@ -29,6 +29,24 @@ enum EndReason { completed, resigned, inactive }
 
 enum QuestionType { multiple, boolean }
 
+/// Question difficulty of a game. [Difficulty.mixed] uses questions of all difficulties.
+enum Difficulty { mixed, easy, medium, hard }
+
+/// How the opponent answered a question, in the answer order shown to this user.
+class OpponentAnswer {
+  const OpponentAnswer({required this.choice, required this.correct});
+
+  /// Index of the chosen answer, null if the opponent ran out of time.
+  final int? choice;
+  final bool correct;
+
+  static OpponentAnswer? fromJson(Object? json) {
+    if (json == null) return null;
+    final map = json as Map<String, dynamic>;
+    return OpponentAnswer(choice: map['choice'] as int?, correct: map['correct'] as bool);
+  }
+}
+
 /// A game as seen by the current user. The game list returns the same shape without rounds.
 class Game {
   const Game({
@@ -37,6 +55,7 @@ class Game {
     required this.endReason,
     required this.result,
     required this.opponent,
+    required this.difficulty,
     required this.yourTurn,
     required this.nextAction,
     required this.categoryOptions,
@@ -52,6 +71,7 @@ class Game {
   final EndReason? endReason;
   final GameResult? result;
   final User opponent;
+  final Difficulty difficulty;
   final bool yourTurn;
   final NextAction nextAction;
   final List<Category>? categoryOptions;
@@ -67,6 +87,7 @@ class Game {
         endReason: _enumOrNull(EndReason.values, json['endReason']),
         result: _enumOrNull(GameResult.values, json['result']),
         opponent: User.fromJson(json['opponent'] as Map<String, dynamic>),
+        difficulty: _enumOrNull(Difficulty.values, json['difficulty']) ?? Difficulty.mixed,
         yourTurn: json['yourTurn'] as bool,
         nextAction: switch (json['nextAction']) {
           'choose_category' => NextAction.chooseCategory,
@@ -134,6 +155,7 @@ class ReviewedQuestion {
     required this.correctIndex,
     required this.myChoice,
     required this.correct,
+    required this.opponent,
   });
 
   final int position;
@@ -144,6 +166,9 @@ class ReviewedQuestion {
   final int? myChoice;
   final bool correct;
 
+  /// Set once the opponent has answered this question too.
+  final OpponentAnswer? opponent;
+
   factory ReviewedQuestion.fromJson(Map<String, dynamic> json) => ReviewedQuestion(
         position: json['position'] as int,
         type: QuestionType.values.byName(json['type'] as String),
@@ -152,6 +177,7 @@ class ReviewedQuestion {
         correctIndex: json['correctIndex'] as int,
         myChoice: json['myChoice'] as int?,
         correct: json['correct'] as bool,
+        opponent: OpponentAnswer.fromJson(json['opponent']),
       );
 }
 
@@ -166,6 +192,7 @@ class Question {
     required this.answers,
     required this.timeLimit,
     required this.remaining,
+    required this.opponent,
   });
 
   final int roundIndex;
@@ -178,6 +205,7 @@ class Question {
   final List<String>? answers;
   final Duration timeLimit;
   final Duration remaining;
+  final User opponent;
 
   factory Question.fromJson(Map<String, dynamic> json) => Question(
         roundIndex: json['roundIndex'] as int,
@@ -188,6 +216,7 @@ class Question {
         answers: (json['answers'] as List?)?.cast<String>(),
         timeLimit: Duration(milliseconds: json['timeLimitMs'] as int),
         remaining: Duration(milliseconds: json['remainingMs'] as int),
+        opponent: User.fromJson(json['opponent'] as Map<String, dynamic>),
       );
 }
 
@@ -199,6 +228,7 @@ class AnswerResult {
     required this.correctIndex,
     required this.roundDone,
     required this.gameFinished,
+    required this.opponent,
   });
 
   final bool correct;
@@ -208,6 +238,9 @@ class AnswerResult {
   final bool roundDone;
   final bool gameFinished;
 
+  /// Set if the opponent already answered this question.
+  final OpponentAnswer? opponent;
+
   factory AnswerResult.fromJson(Map<String, dynamic> json) => AnswerResult(
         correct: json['correct'] as bool,
         timedOut: json['timedOut'] as bool,
@@ -215,6 +248,7 @@ class AnswerResult {
         correctIndex: json['correctIndex'] as int,
         roundDone: json['roundDone'] as bool,
         gameFinished: json['gameFinished'] as bool,
+        opponent: OpponentAnswer.fromJson(json['opponent']),
       );
 }
 

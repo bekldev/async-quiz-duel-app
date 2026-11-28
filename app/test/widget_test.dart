@@ -10,6 +10,7 @@ import 'package:quiz_duel/data/api_client.dart';
 import 'package:quiz_duel/l10n/app_localizations.dart';
 import 'package:quiz_duel/ui/screens/game_list_screen.dart';
 import 'package:quiz_duel/ui/screens/question_screen.dart';
+import 'package:quiz_duel/ui/screens/round_result_screen.dart';
 import 'package:quiz_duel/ui/providers.dart';
 import 'package:quiz_duel/ui/theme.dart';
 
@@ -30,7 +31,7 @@ Map<String, dynamic> gameJson({required int id, required String opponent, bool y
     };
 
 /// Wraps [child] in the app's providers and localization with a fake server.
-Widget harness(Widget child, Future<http.Response> Function(http.Request) server) {
+Widget harness(Widget child, Future<http.Response> Function(http.Request) server, {Locale locale = const Locale('de')}) {
   final api = ApiClient(baseUrl: 'http://test', locale: 'de', httpClient: MockClient(server))..token = 't';
   return ProviderScope(
     retry: (_, _) => null,
@@ -39,6 +40,7 @@ Widget harness(Widget child, Future<http.Response> Function(http.Request) server
       theme: buildTheme(Brightness.light),
       localizationsDelegates: localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
       home: child,
     ),
   );
@@ -95,6 +97,7 @@ void main() {
           'answers': null,
           'timeLimitMs': 20000,
           'remainingMs': 20000,
+          'opponent': {'id': 7, 'nickname': 'Ben'},
         });
       }
       sentChoice = (jsonDecode(request.body) as Map)['choice'];
@@ -105,6 +108,7 @@ void main() {
         'correctIndex': 0,
         'roundDone': false,
         'gameFinished': false,
+        'opponent': {'choice': 0, 'correct': true},
       });
     }));
     await tester.pump();
@@ -123,5 +127,65 @@ void main() {
     expect(find.text('Leider falsch'), findsOneWidget);
     expect(find.byIcon(Icons.check), findsOneWidget); // "Wahr" is marked as correct
     expect(find.byIcon(Icons.close), findsOneWidget);
+    // The opponent picked "Wahr": their initial marks that answer.
+    expect(find.text('B'), findsOneWidget);
+    expect(find.text('Ben lag richtig.'), findsOneWidget);
+  });
+
+  testWidgets('shows English texts for an English device', (tester) async {
+    await tester.pumpWidget(harness(const GameListScreen(), (request) async {
+      return json({
+        'yourTurn': [gameJson(id: 1, opponent: 'Anna')],
+        'theirTurn': <Object>[],
+        'finished': [gameJson(id: 3, opponent: 'Cleo', yourTurn: false, result: 'won')],
+        'searching': false,
+      });
+    }, locale: const Locale('en')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Just Another Quiz App'), findsOneWidget);
+    expect(find.text('Your turn'), findsOneWidget);
+    expect(find.text('You won!'), findsOneWidget);
+  });
+
+  testWidgets('"Next" after a round goes back to the overview, never straight to the category choice', (tester) async {
+    // The server says the user starts the next round. The app must still not open the category screen
+    // from the round result, since that screen may be showing an outdated state.
+    final game = gameJson(id: 1, opponent: 'Anna')
+      ..['nextAction'] = 'choose_category'
+      ..['categoryOptions'] = [
+        {'key': 'art', 'name': 'Kunst'},
+      ]
+      ..['rounds'] = [
+        {
+          'index': 0,
+          'category': {'key': 'art', 'name': 'Kunst'},
+          'startedByMe': false,
+          'myResults': [true, true, false],
+          'opponentResults': [true, false, false],
+          'questions': <Object>[],
+        },
+      ];
+    await tester.pumpWidget(harness(
+      Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const RoundResultScreen(gameId: 1, roundIndex: 0, continuePlay: true),
+            )),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+      (request) async => json(game),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Runde 1'), findsOneWidget);
+
+    await tester.tap(find.text('Weiter'));
+    await tester.pumpAndSettle();
+    expect(find.text('open'), findsOneWidget);
+    expect(find.text('Wähle eine Kategorie'), findsNothing);
   });
 }

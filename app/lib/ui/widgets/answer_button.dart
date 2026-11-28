@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/models.dart';
+import '../../l10n/app_localizations.dart';
 import '../theme.dart';
 
 enum AnswerState { neutral, correct, wrong, dimmed }
@@ -25,6 +27,8 @@ class AnswerButton extends StatefulWidget {
     required this.state,
     this.onPressed,
     this.compact = false,
+    this.opponentMark,
+    this.opponentMarkLabel,
   });
 
   final String label;
@@ -34,6 +38,12 @@ class AnswerButton extends StatefulWidget {
 
   /// Smaller variant for the round review.
   final bool compact;
+
+  /// Initial of the opponent, shown when this is the answer the opponent chose.
+  final String? opponentMark;
+
+  /// Spoken by screen readers for [opponentMark], e.g. "Anna's answer".
+  final String? opponentMarkLabel;
 
   @override
   State<AnswerButton> createState() => _AnswerButtonState();
@@ -103,6 +113,12 @@ class _AnswerButtonState extends State<AnswerButton> with SingleTickerProviderSt
                         ),
                       ),
                     ),
+                    if (widget.opponentMark != null)
+                      _OpponentMark(
+                        initial: widget.opponentMark!,
+                        label: widget.opponentMarkLabel,
+                        compact: widget.compact,
+                      ),
                   ],
                 ),
               ),
@@ -129,6 +145,55 @@ class _AnswerButtonState extends State<AnswerButton> with SingleTickerProviderSt
       ),
     );
   }
+}
+
+/// Small brass circle with the opponent's initial.
+class _OpponentMark extends StatelessWidget {
+  const _OpponentMark({required this.initial, required this.label, required this.compact});
+
+  final String initial;
+  final String? label;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = compact ? 24.0 : 28.0;
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        width: size,
+        height: size,
+        margin: const EdgeInsets.only(left: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: context.palette.brass,
+          border: Border.all(color: context.palette.card, width: 2),
+        ),
+        child: Text(
+          initial,
+          style: TextStyle(
+            fontFamily: serif,
+            fontWeight: FontWeight.w600,
+            fontSize: size * 0.5,
+            height: 1,
+            color: QuizPalette.light.ink,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Initial used for the opponent marker.
+String initialOf(String nickname) => nickname.characters.first.toUpperCase();
+
+/// Short sentence on how the opponent did, or null if they have not answered yet.
+String? opponentOutcome(AppLocalizations l10n, String nickname, OpponentAnswer? answer) {
+  if (answer == null) return null;
+  if (answer.choice == null) return l10n.opponentTimedOut(nickname);
+  return answer.correct ? l10n.opponentWasRight(nickname) : l10n.opponentWasWrong(nickname);
 }
 
 class _Badge extends StatelessWidget {

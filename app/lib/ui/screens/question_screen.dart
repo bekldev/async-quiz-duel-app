@@ -73,6 +73,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     } on ApiException catch (e) {
       // Nothing left to answer (e.g. the last question expired meanwhile): back to the game.
       if (e.code == 'no_question' || e.code == 'game_finished') {
+        refreshGame(ref, widget.gameId);
         if (mounted) Navigator.of(context).pop();
         return;
       }
@@ -116,6 +117,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     });
     try {
       final result = await _api.answer(widget.gameId, choice);
+      refreshGame(ref, widget.gameId);
       if (!mounted) return;
       setState(() {
         _result = result;
@@ -231,6 +233,9 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                         ? AnswerState.neutral
                         : revealedState(i, correctIndex: result.correctIndex, choice: result.choice),
                     onPressed: _phase == _Phase.asking ? () => _submit(i) : null,
+                    // Only known after answering, and only if the opponent already played this question.
+                    opponentMark: result?.opponent?.choice == i ? initialOf(question.opponent.nickname) : null,
+                    opponentMarkLabel: l10n.opponentAnswerLabel(question.opponent.nickname),
                   ),
               ],
             ),
@@ -248,6 +253,11 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                             : l10n.feedbackWrong(variant),
                     style: context.text.headlineSmall!.copyWith(color: result.correct ? p.correct : p.wrong),
                   ),
+                  if (opponentOutcome(l10n, question.opponent.nickname, result.opponent) case final text?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(text, style: TextStyle(color: p.inkMuted)),
+                    ),
                   const SizedBox(height: 12),
                   FilledButton(onPressed: _next, child: Text(l10n.next)),
                 ],

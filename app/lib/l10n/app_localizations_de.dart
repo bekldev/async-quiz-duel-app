@@ -145,6 +145,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get challenge => 'Herausfordern';
 
   @override
+  String get difficultyLabel => 'Schwierigkeit der Fragen';
+
+  @override
+  String difficultyName(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'easy': 'Leicht',
+      'medium': 'Mittel',
+      'hard': 'Schwer',
+      'other': 'Gemischt',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get userNotFound => 'Es gibt keinen Spieler mit diesem Nickname.';
 
   @override
@@ -221,6 +235,26 @@ class AppLocalizationsDe extends AppLocalizations {
       'other': 'Nicht ganz',
     });
     return '$_temp0';
+  }
+
+  @override
+  String opponentWasRight(String opponent) {
+    return '$opponent lag richtig.';
+  }
+
+  @override
+  String opponentWasWrong(String opponent) {
+    return '$opponent lag falsch.';
+  }
+
+  @override
+  String opponentTimedOut(String opponent) {
+    return 'Bei $opponent ist die Zeit abgelaufen.';
+  }
+
+  @override
+  String opponentAnswerLabel(String opponent) {
+    return 'Antwort von $opponent';
   }
 
   @override

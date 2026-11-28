@@ -29,4 +29,31 @@ describe('HTTP API', () => {
     expect(codes.slice(0, -1).every((c) => c === 201)).toBe(true);
     expect(codes.at(-1)).toBe(429);
   });
+
+  it('accepts matchmaking with and without a difficulty and stores push tokens', async () => {
+    const db = openDb(':memory:');
+    const { app } = await buildApp({ db });
+    const register = async (nickname: string) =>
+      (await app.inject({ method: 'POST', url: '/users', payload: { nickname } })).json().token as string;
+    const auth = (token: string) => ({ authorization: `Bearer ${token}` });
+    const a = await register('anna');
+    const b = await register('bert');
+
+    expect((await app.inject({ method: 'POST', url: '/matchmaking', headers: auth(a) })).json()).toEqual({
+      status: 'queued',
+    });
+    const invalid = await app.inject({ method: 'POST', url: '/matchmaking', headers: auth(b), payload: { difficulty: 'extreme' } });
+    expect(invalid.statusCode).toBe(400);
+    const hard = await app.inject({ method: 'POST', url: '/matchmaking', headers: auth(b), payload: { difficulty: 'hard' } });
+    expect(hard.json()).toEqual({ status: 'queued' }); // anna searches for mixed questions
+
+    const saved = await app.inject({
+      method: 'PUT',
+      url: '/me/push-token',
+      headers: { ...auth(a), 'accept-language': 'en-US,en;q=0.9' },
+      payload: { token: 'device-1', platform: 'android' },
+    });
+    expect(saved.statusCode).toBe(204);
+    expect(db.prepare('SELECT locale FROM push_tokens').get()).toEqual({ locale: 'en' });
+  });
 });

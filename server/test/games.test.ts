@@ -16,6 +16,7 @@ function fixtureQuestions(): RawQuestion[] {
       questions.push({
         id: `${kategorie}-${i}`,
         kategorie,
+        schwierigkeit: i % 2 === 0 ? 'easy' : 'hard',
         typ: boolean ? 'boolean' : 'multiple',
         frage: `${kategorie} Frage ${i}`,
         richtige_antwort: boolean ? (i === 8 ? 'Wahr' : 'Falsch') : 'richtig',
@@ -214,6 +215,74 @@ describe('resign', () => {
     games.resign(id, alice);
     const rematch = games.rematch(id, bob);
     expect(games.getGame(rematch, bob, 'de').nextAction).toBe('choose_category');
+  });
+});
+
+describe('difficulty', () => {
+  it('only uses questions of the chosen difficulty', () => {
+    const id = games.createGame(alice, bob, 'easy');
+    expect(games.getGame(id, alice, 'de').difficulty).toBe('easy');
+    playRound(id, alice, [true, true, true]);
+    const levels = db
+      .prepare(
+        `SELECT q.difficulty FROM round_questions rq JOIN questions q ON q.id = rq.question_id WHERE rq.game_id = ?`,
+      )
+      .all(id) as { difficulty: string }[];
+    expect(levels.map((l) => l.difficulty)).toEqual(['easy', 'easy', 'easy']);
+  });
+
+  it('keeps the difficulty for a rematch', () => {
+    const id = games.createGame(alice, bob, 'hard');
+    games.resign(id, bob);
+    expect(games.getGame(games.rematch(id, bob), bob, 'de').difficulty).toBe('hard');
+  });
+
+  it('matches only searchers with the same difficulty', () => {
+    const carol = createUser(db, 'carol', now).user.id;
+    expect(joinQueue(db, games, alice, now, 'easy')).toEqual({ status: 'queued' });
+    expect(joinQueue(db, games, bob, now, 'hard')).toEqual({ status: 'queued' });
+    const match = joinQueue(db, games, carol, now, 'easy');
+    expect(match.status).toBe('matched');
+    if (match.status === 'matched') expect(games.getGame(match.gameId, carol, 'de').opponent.id).toBe(alice);
+  });
+});
+
+describe("opponent's answers", () => {
+  /** The stored answer (0 = correct) behind a displayed choice of a player. */
+  function storedAnswer(gameId: number, userId: number, position: number, choice: number): number {
+    const row = db
+      .prepare('SELECT option_order FROM answers WHERE game_id = ? AND user_id = ? AND round_index = 0 AND position = ?')
+      .get(gameId, userId, position) as { option_order: string | null };
+    return row.option_order ? (JSON.parse(row.option_order) as number[])[choice] : choice;
+  }
+
+  it("shows the opponent's choice in the answer order of the viewer", () => {
+    const id = games.createGame(alice, bob);
+    games.chooseCategory(id, alice, games.getGame(id, alice, 'de').categoryOptions![0].key);
+    const aliceChoices: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const q = games.serveQuestion(id, alice, 'de');
+      const choice = q.type === 'boolean' ? 1 : 2;
+      aliceChoices.push(choice);
+      expect(games.answer(id, alice, choice).opponent).toBeNull(); // bob has not played yet
+    }
+    for (let i = 0; i < 3; i++) {
+      const q = games.serveQuestion(id, bob, 'de');
+      expect(q.opponent.nickname).toBe('alice');
+      const result = games.answer(id, bob, 0);
+      expect(result.opponent).not.toBeNull();
+      expect(storedAnswer(id, bob, i, result.opponent!.choice!)).toBe(storedAnswer(id, alice, i, aliceChoices[i]));
+      const review = games.getGame(id, bob, 'de').rounds[0].questions[i];
+      expect(review.opponent).toEqual(result.opponent);
+    }
+  });
+
+  it("reveals the opponent's result question by question", () => {
+    const id = games.createGame(alice, bob);
+    playRound(id, alice, [true, false, true]);
+    games.serveQuestion(id, bob, 'de');
+    games.answer(id, bob, 0);
+    expect(games.getGame(id, bob, 'de').rounds[0].opponentResults).toEqual([true, null, null]);
   });
 });
 

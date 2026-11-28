@@ -5,11 +5,15 @@ services:
     environment:
       # The server expects to run behind your reverse proxy.
       TRUST_PROXY: "true"
+      # Push notifications: place the Firebase service account key next to this file as
+      # firebase-service-account.json, then uncomment this line and the matching volume below.
+      # FCM_SERVICE_ACCOUNT_FILE: /run/secrets/firebase-service-account.json
     ports:
       # Only reachable from this host by default. Set BIND_ADDRESS=0.0.0.0 to expose it on the network.
       - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-3000}:3000"
     volumes:
       - quizduel-data:/data
+      # - ./firebase-service-account.json:/run/secrets/firebase-service-account.json:ro
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 30s

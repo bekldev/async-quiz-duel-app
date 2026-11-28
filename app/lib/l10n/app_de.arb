@@ -67,6 +67,16 @@
   "challengeByNickname": "Gegner per Nickname",
   "opponentNicknameLabel": "Nickname des Gegners",
   "challenge": "Herausfordern",
+  "difficultyLabel": "Schwierigkeit der Fragen",
+  "difficultyName": "{level, select, easy{Leicht} medium{Mittel} hard{Schwer} other{Gemischt}}",
+  "@difficultyName": {
+    "description": "Name of a question difficulty. level is mixed, easy, medium or hard.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
   "userNotFound": "Es gibt keinen Spieler mit diesem Nickname.",
   "cannotPlayYourself": "Du kannst nicht gegen dich selbst spielen.",
   "versus": "Du gegen {opponent}",
@@ -135,6 +145,39 @@
     "description": "Short reaction after a wrong answer, varies per question.",
     "placeholders": {
       "variant": {
+        "type": "String"
+      }
+    }
+  },
+  "opponentWasRight": "{opponent} lag richtig.",
+  "@opponentWasRight": {
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
+  "opponentWasWrong": "{opponent} lag falsch.",
+  "@opponentWasWrong": {
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
+  "opponentTimedOut": "Bei {opponent} ist die Zeit abgelaufen.",
+  "@opponentTimedOut": {
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
+  "opponentAnswerLabel": "Antwort von {opponent}",
+  "@opponentAnswerLabel": {
+    "description": "Accessibility label of the marker on the answer the opponent chose.",
+    "placeholders": {
+      "opponent": {
         "type": "String"
       }
     }

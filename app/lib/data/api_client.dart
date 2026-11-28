@@ -46,15 +46,19 @@ class ApiClient {
 
   Future<User> me() async => User.fromJson(await _send('GET', '/me'));
 
+  /// Registers the device for push notifications. [platform] is "android" or "ios".
+  Future<void> savePushToken(String token, String platform) =>
+      _send('PUT', '/me/push-token', body: {'token': token, 'platform': platform});
+
   Future<GameList> games() async => GameList.fromJson(await _send('GET', '/games'));
 
   Future<Game> game(int id) async => Game.fromJson(await _send('GET', '/games/$id'));
 
-  Future<Game> challenge(String nickname) async =>
-      Game.fromJson(await _send('POST', '/games', body: {'opponentNickname': nickname}));
+  Future<Game> challenge(String nickname, Difficulty difficulty) async => Game.fromJson(
+      await _send('POST', '/games', body: {'opponentNickname': nickname, 'difficulty': difficulty.name}));
 
-  Future<MatchResult> findRandomOpponent() async {
-    final json = await _send('POST', '/matchmaking');
+  Future<MatchResult> findRandomOpponent(Difficulty difficulty) async {
+    final json = await _send('POST', '/matchmaking', body: {'difficulty': difficulty.name});
     if (json['status'] == 'queued') return const MatchResult();
     return MatchResult(game: Game.fromJson(json['game'] as Map<String, dynamic>));
   }
