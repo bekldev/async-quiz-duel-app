@@ -44,11 +44,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Auf dem Server sind nicht genug Fragen vorhanden.';
 
   @override
-  String get nicknameTitle => 'Willkommen!';
+  String get nicknameTitle => 'Wie sollen dich andere nennen?';
 
   @override
   String get nicknameIntro =>
-      'Wähle einen Nickname. Unter diesem Namen können dich andere herausfordern.';
+      'Unter diesem Nickname können dich andere Spieler herausfordern. Ein Konto mit E-Mail oder Passwort brauchst du nicht.';
 
   @override
   String get nicknameLabel => 'Nickname';
@@ -70,16 +70,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get gamesTitle => 'Meine Spiele';
 
   @override
-  String get sectionYourTurn => 'Du bist dran';
+  String get sectionYourTurn => 'Du bist am Zug';
 
   @override
-  String get sectionTheirTurn => 'Gegner ist dran';
+  String get sectionTheirTurn => 'Gegner am Zug';
 
   @override
   String get sectionFinished => 'Beendet';
 
   @override
-  String get noGames => 'Noch keine Spiele. Starte ein neues Spiel!';
+  String get noGames => 'Noch keine Duelle';
+
+  @override
+  String get noGamesHint =>
+      'Fordere jemanden per Nickname heraus oder lass dir einen zufälligen Gegner zuteilen.';
 
   @override
   String get newGame => 'Neues Spiel';
@@ -158,11 +162,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chooseCategory => 'Kategorie wählen';
 
   @override
-  String get play => 'Spielen';
+  String get play => 'Runde spielen';
 
   @override
   String waitingForOpponent(String opponent) {
-    return 'Warte auf $opponent …';
+    return '$opponent ist am Zug';
   }
 
   @override
@@ -177,6 +181,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get categoryTitle => 'Wähle eine Kategorie';
+
+  @override
+  String categoryHint(String opponent) {
+    return '$opponent bekommt danach dieselben drei Fragen.';
+  }
 
   @override
   String questionProgress(int number, int total) {
@@ -195,17 +204,31 @@ class AppLocalizationsDe extends AppLocalizations {
   String get answerFalse => 'Falsch';
 
   @override
-  String get feedbackCorrect => 'Richtig!';
+  String feedbackCorrect(String variant) {
+    String _temp0 = intl.Intl.selectLogic(variant, {
+      'a': 'Richtig',
+      'b': 'Genau',
+      'other': 'Stimmt',
+    });
+    return '$_temp0';
+  }
 
   @override
-  String get feedbackWrong => 'Leider falsch.';
+  String feedbackWrong(String variant) {
+    String _temp0 = intl.Intl.selectLogic(variant, {
+      'a': 'Leider nicht',
+      'b': 'Knapp daneben',
+      'other': 'Nicht ganz',
+    });
+    return '$_temp0';
+  }
 
   @override
-  String get feedbackTimeout => 'Die Zeit ist abgelaufen.';
+  String get feedbackTimeout => 'Die Zeit ist um';
 
   @override
   String roundResultTitle(int round) {
-    return 'Ergebnis Runde $round';
+    return 'Runde $round';
   }
 
   @override
@@ -220,9 +243,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get backToGames => 'Zur Spielübersicht';
-
-  @override
-  String get gameResultTitle => 'Spielergebnis';
 
   @override
   String get endReasonResignedByYou => 'Du hast aufgegeben.';
@@ -248,7 +268,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aboutText =>
-      'Ein Quizspiel für zwei: Fordere andere heraus und beantworte abwechselnd mit ihnen Fragen aus verschiedenen Kategorien.';
+      'Ein Quiz für zwei. Fordere andere heraus und beantworte abwechselnd mit ihnen Fragen aus verschiedenen Kategorien.';
 
   @override
   String get aboutCreditsTitle => 'Fragen';

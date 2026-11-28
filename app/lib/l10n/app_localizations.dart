@@ -157,13 +157,13 @@ abstract class AppLocalizations {
   /// No description provided for @nicknameTitle.
   ///
   /// In de, this message translates to:
-  /// **'Willkommen!'**
+  /// **'Wie sollen dich andere nennen?'**
   String get nicknameTitle;
 
   /// No description provided for @nicknameIntro.
   ///
   /// In de, this message translates to:
-  /// **'Wähle einen Nickname. Unter diesem Namen können dich andere herausfordern.'**
+  /// **'Unter diesem Nickname können dich andere Spieler herausfordern. Ein Konto mit E-Mail oder Passwort brauchst du nicht.'**
   String get nicknameIntro;
 
   /// No description provided for @nicknameLabel.
@@ -205,13 +205,13 @@ abstract class AppLocalizations {
   /// No description provided for @sectionYourTurn.
   ///
   /// In de, this message translates to:
-  /// **'Du bist dran'**
+  /// **'Du bist am Zug'**
   String get sectionYourTurn;
 
   /// No description provided for @sectionTheirTurn.
   ///
   /// In de, this message translates to:
-  /// **'Gegner ist dran'**
+  /// **'Gegner am Zug'**
   String get sectionTheirTurn;
 
   /// No description provided for @sectionFinished.
@@ -223,8 +223,14 @@ abstract class AppLocalizations {
   /// No description provided for @noGames.
   ///
   /// In de, this message translates to:
-  /// **'Noch keine Spiele. Starte ein neues Spiel!'**
+  /// **'Noch keine Duelle'**
   String get noGames;
+
+  /// No description provided for @noGamesHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Fordere jemanden per Nickname heraus oder lass dir einen zufälligen Gegner zuteilen.'**
+  String get noGamesHint;
 
   /// No description provided for @newGame.
   ///
@@ -361,13 +367,13 @@ abstract class AppLocalizations {
   /// No description provided for @play.
   ///
   /// In de, this message translates to:
-  /// **'Spielen'**
+  /// **'Runde spielen'**
   String get play;
 
   /// No description provided for @waitingForOpponent.
   ///
   /// In de, this message translates to:
-  /// **'Warte auf {opponent} …'**
+  /// **'{opponent} ist am Zug'**
   String waitingForOpponent(String opponent);
 
   /// No description provided for @resign.
@@ -394,6 +400,12 @@ abstract class AppLocalizations {
   /// **'Wähle eine Kategorie'**
   String get categoryTitle;
 
+  /// No description provided for @categoryHint.
+  ///
+  /// In de, this message translates to:
+  /// **'{opponent} bekommt danach dieselben drei Fragen.'**
+  String categoryHint(String opponent);
+
   /// No description provided for @questionProgress.
   ///
   /// In de, this message translates to:
@@ -418,28 +430,28 @@ abstract class AppLocalizations {
   /// **'Falsch'**
   String get answerFalse;
 
-  /// No description provided for @feedbackCorrect.
+  /// Short praise after a right answer, varies per question. Shown with a full stop.
   ///
   /// In de, this message translates to:
-  /// **'Richtig!'**
-  String get feedbackCorrect;
+  /// **'{variant, select, a{Richtig} b{Genau} other{Stimmt}}'**
+  String feedbackCorrect(String variant);
 
-  /// No description provided for @feedbackWrong.
+  /// Short reaction after a wrong answer, varies per question. Shown with a full stop.
   ///
   /// In de, this message translates to:
-  /// **'Leider falsch.'**
-  String get feedbackWrong;
+  /// **'{variant, select, a{Leider nicht} b{Knapp daneben} other{Nicht ganz}}'**
+  String feedbackWrong(String variant);
 
   /// No description provided for @feedbackTimeout.
   ///
   /// In de, this message translates to:
-  /// **'Die Zeit ist abgelaufen.'**
+  /// **'Die Zeit ist um'**
   String get feedbackTimeout;
 
   /// No description provided for @roundResultTitle.
   ///
   /// In de, this message translates to:
-  /// **'Ergebnis Runde {round}'**
+  /// **'Runde {round}'**
   String roundResultTitle(int round);
 
   /// No description provided for @opponentNotPlayedYet.
@@ -459,12 +471,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Zur Spielübersicht'**
   String get backToGames;
-
-  /// No description provided for @gameResultTitle.
-  ///
-  /// In de, this message translates to:
-  /// **'Spielergebnis'**
-  String get gameResultTitle;
 
   /// No description provided for @endReasonResignedByYou.
   ///
@@ -505,7 +511,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutText.
   ///
   /// In de, this message translates to:
-  /// **'Ein Quizspiel für zwei: Fordere andere heraus und beantworte abwechselnd mit ihnen Fragen aus verschiedenen Kategorien.'**
+  /// **'Ein Quiz für zwei. Fordere andere heraus und beantworte abwechselnd mit ihnen Fragen aus verschiedenen Kategorien.'**
   String get aboutText;
 
   /// No description provided for @aboutCreditsTitle.

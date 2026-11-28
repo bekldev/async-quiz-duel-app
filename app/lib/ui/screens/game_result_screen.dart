@@ -6,7 +6,11 @@ import '../../l10n/app_localizations.dart';
 import '../navigation.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets/brand.dart';
 import '../widgets/error_view.dart';
+import '../widgets/fade_in.dart';
+import '../widgets/paper.dart';
+import '../widgets/result_seal.dart';
 import '../widgets/rounds_table.dart';
 import 'game_screen.dart';
 
@@ -50,38 +54,49 @@ class _GameResultScreenState extends ConsumerState<GameResultScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final p = context.palette;
     final game = widget.game;
-    final (title, icon, color) = switch (game.result) {
-      GameResult.won => (l10n.resultWon, Icons.emoji_events, colors.correct),
-      GameResult.lost => (l10n.resultLost, Icons.sentiment_dissatisfied, colors.error),
-      _ => (l10n.resultDraw, Icons.handshake, colors.primary),
+    final (title, color) = switch (game.result) {
+      GameResult.won => (l10n.resultWon, p.ink),
+      GameResult.lost => (l10n.resultLost, p.inkMuted),
+      _ => (l10n.resultDraw, p.ink),
     };
     final reason = _reason(l10n);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.gameResultTitle)),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        children: [
-          Icon(icon, size: 72, color: color),
-          Text(title, style: textTheme.headlineMedium?.copyWith(color: color), textAlign: TextAlign.center),
-          const SizedBox(height: 8),
-          Text(l10n.score(game.myScore, game.opponentScore), style: textTheme.displaySmall, textAlign: TextAlign.center),
-          Text(l10n.versus(game.opponent.nickname), textAlign: TextAlign.center),
-          if (reason != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(reason, textAlign: TextAlign.center)),
-          const SizedBox(height: 16),
-          RoundsTable(game: game, onRoundTap: (round) => openRound(context, game, round)),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            onPressed: _busy ? null : _rematch,
-            icon: const Icon(Icons.replay),
-            label: Text(l10n.rematch),
+    return Paper(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: Text(l10n.versus(game.opponent.nickname))),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Center(child: ResultSeal(result: game.result, myScore: game.myScore, opponentScore: game.opponentScore)),
+            const SizedBox(height: 20),
+            FadeIn(
+              index: 2,
+              child: DotText(title,
+                  textAlign: TextAlign.center, style: context.text.displaySmall!.copyWith(color: color)),
+            ),
+            if (reason != null)
+              FadeIn(
+                index: 3,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(reason, textAlign: TextAlign.center, style: TextStyle(color: p.inkMuted)),
+                ),
+              ),
+            const SizedBox(height: 28),
+            FadeIn(index: 4, child: RoundsTable(game: game, onRoundTap: (round) => openRound(context, game, round))),
+          ],
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: FilledButton.icon(
+              onPressed: _busy ? null : _rematch,
+              icon: const Icon(Icons.replay),
+              label: Text(l10n.rematch),
+            ),
           ),
         ),
       ),

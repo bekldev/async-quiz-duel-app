@@ -11,6 +11,7 @@ import 'package:quiz_duel/l10n/app_localizations.dart';
 import 'package:quiz_duel/ui/screens/game_list_screen.dart';
 import 'package:quiz_duel/ui/screens/question_screen.dart';
 import 'package:quiz_duel/ui/providers.dart';
+import 'package:quiz_duel/ui/theme.dart';
 
 Map<String, dynamic> gameJson({required int id, required String opponent, bool yourTurn = true, String? result}) => {
       'id': id,
@@ -35,6 +36,7 @@ Widget harness(Widget child, Future<http.Response> Function(http.Request) server
     retry: (_, _) => null,
     overrides: [apiClientProvider.overrideWithValue(api)],
     child: MaterialApp(
+      theme: buildTheme(Brightness.light),
       localizationsDelegates: localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: child,
@@ -55,11 +57,12 @@ void main() {
         'searching': true,
       });
     }));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1)); // the search spinner never settles
 
-    expect(find.text('Du bist dran'), findsOneWidget);
-    expect(find.text('Gegner ist dran'), findsOneWidget);
-    expect(find.text('Beendet'), findsOneWidget);
+    expect(find.text('DU BIST AM ZUG'), findsOneWidget);
+    expect(find.text('GEGNER AM ZUG'), findsOneWidget);
+    expect(find.text('BEENDET'), findsOneWidget);
     expect(find.text('Anna'), findsOneWidget);
     expect(find.text('Gewonnen'), findsOneWidget);
     expect(find.text('Suche zufälligen Gegner …'), findsOneWidget);
@@ -110,15 +113,15 @@ void main() {
     expect(find.text('Ein Oktopus hat drei Herzen.'), findsOneWidget);
     expect(find.text('Wahr'), findsOneWidget);
     expect(find.text('Falsch'), findsOneWidget);
-    expect(find.text('20 s'), findsOneWidget);
+    expect(find.text('20'), findsOneWidget); // countdown
 
     await tester.tap(find.text('Falsch'));
     await tester.pump();
     await tester.pump();
 
     expect(sentChoice, 1);
-    expect(find.text('Leider falsch.'), findsOneWidget);
-    expect(find.byIcon(Icons.check_circle), findsOneWidget); // "Wahr" is marked as correct
-    expect(find.byIcon(Icons.cancel), findsOneWidget);
+    expect(find.text('Leider nicht.', findRichText: true), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget); // "Wahr" is marked as correct
+    expect(find.byIcon(Icons.close), findsOneWidget);
   });
 }

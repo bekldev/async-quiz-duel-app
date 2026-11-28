@@ -144,6 +144,16 @@ lib/
   ui/                     providers, theme, screens/ and widgets/
 ```
 
+### Visual identity
+
+The look is ink on paper: a deep ink blue on warm off-white (inverted in dark mode) with brass as the only accent. Headlines, scores and questions use the serif Fraunces, the interface uses Source Sans 3. A brass full stop is the recurring detail (logo "Q.", "Quizduell.", "Gewonnen."). Playful touches are kept small: letter badges A to D on the answers, a round countdown, answer boxes instead of dots, a short lift or shake when an answer is revealed and a seal for the final score.
+
+- Colors, fonts and component styles live in `app/lib/ui/theme.dart` (`QuizPalette` holds the brand colors for light and dark).
+- Brand widgets are in `app/lib/ui/widgets/` (`brand.dart`, `paper.dart`, `answer_button.dart`, `countdown_ring.dart`, `result_seal.dart`, `category_icon.dart`).
+- Category icons are mapped from the language-neutral category keys in `category_icon.dart`.
+- The fonts are bundled in `app/assets/fonts` as static, Latin-subset instances (Fraunces at weight 500 and 600 with SOFT 50, Source Sans 3 at 400, 600 and 700). The app makes no requests to font services. Characters outside the subset, such as Japanese, fall back to the system font.
+- Launcher icons, the adaptive Android icon (with a monochrome layer for themed icons) and the launch screens use the same "Q." motif. The launch screen colors are in `android/app/src/main/res/values*/colors.xml` and `ios/Runner/Assets.xcassets/LaunchBackground.colorset`.
+
 ## REST API
 
 All bodies are JSON. Every endpoint except `POST /users` and `GET /health` needs `Authorization: Bearer <token>`. Errors look like `{"error": "code"}` with a matching HTTP status. The server picks the question language from `Accept-Language` and falls back to `de`.
@@ -233,3 +243,5 @@ Tournaments, leagues, ranks, coins, shops, ads, chat, achievements, daily challe
 ## Credits
 
 The questions come from the [Open Trivia Database](https://opentdb.com) and are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). They were translated into German. The translated file in `server/data/quizfragen_de.json` is shared under the same license.
+
+The fonts [Fraunces](https://github.com/undercasetype/Fraunces) and [Source Sans 3](https://github.com/adobe-fonts/source-sans) are licensed under the SIL Open Font License 1.1. The license texts are in `app/assets/fonts`.

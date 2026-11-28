@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../navigation.dart';
 import '../providers.dart';
+import '../theme.dart';
 import '../widgets/error_view.dart';
+import '../widgets/paper.dart';
 
 /// Start a game against a random opponent or a player with a known nickname.
 class NewGameScreen extends ConsumerStatefulWidget {
@@ -61,37 +63,78 @@ class _NewGameScreenState extends ConsumerState<NewGameScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.newGameTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(l10n.randomOpponent, style: textTheme.titleLarge),
-          const SizedBox(height: 8),
-          Text(l10n.randomOpponentInfo),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _busy ? null : _random,
-            icon: const Icon(Icons.shuffle),
-            label: Text(l10n.randomOpponent),
-          ),
-          const SizedBox(height: 40),
-          Text(l10n.challengeByNickname, style: textTheme.titleLarge),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _nickname,
-            textInputAction: TextInputAction.go,
-            decoration: InputDecoration(labelText: l10n.opponentNicknameLabel),
-            onSubmitted: (_) => _challenge(),
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _challenge,
-            icon: const Icon(Icons.person_search),
-            label: Text(l10n.challenge),
-          ),
-        ],
+    final p = context.palette;
+    return Paper(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: Text(l10n.newGameTitle)),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _Option(
+              icon: Icons.shuffle,
+              title: l10n.randomOpponent,
+              text: l10n.randomOpponentInfo,
+              child: FilledButton(onPressed: _busy ? null : _random, child: Text(l10n.randomOpponent)),
+            ),
+            const SizedBox(height: 16),
+            _Option(
+              icon: Icons.alternate_email,
+              title: l10n.challengeByNickname,
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _nickname,
+                    textInputAction: TextInputAction.go,
+                    style: const TextStyle(fontSize: 18),
+                    decoration: InputDecoration(labelText: l10n.opponentNicknameLabel),
+                    onSubmitted: (_) => _challenge(),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(onPressed: _busy ? null : _challenge, child: Text(l10n.challenge)),
+                ],
+              ),
+            ),
+            if (_busy) Padding(padding: const EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: p.brass))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Option extends StatelessWidget {
+  const _Option({required this.icon, required this.title, this.text, required this.child});
+
+  final IconData icon;
+  final String title;
+  final String? text;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: p.brassText),
+                const SizedBox(width: 10),
+                Text(title, style: context.text.titleLarge),
+              ],
+            ),
+            if (text != null) ...[
+              const SizedBox(height: 6),
+              Text(text!, style: TextStyle(color: p.inkMuted)),
+            ],
+            const SizedBox(height: 16),
+            child,
+          ],
+        ),
       ),
     );
   }

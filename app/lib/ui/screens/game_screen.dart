@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../providers.dart';
+import '../theme.dart';
 import '../widgets/error_view.dart';
+import '../widgets/paper.dart';
 import '../widgets/poller.dart';
 import '../widgets/rounds_table.dart';
 import 'category_screen.dart';
@@ -80,53 +82,66 @@ class _ActiveGame extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
+    final p = context.palette;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.versus(game.opponent.nickname)),
-        actions: [
-          PopupMenuButton<void>(
-            itemBuilder: (context) => [
-              PopupMenuItem(onTap: () => _resign(context, ref), child: Text(l10n.resign)),
-            ],
-          ),
-        ],
-      ),
-      body: Poller(
-        onPoll: () {
-          if (!game.yourTurn) ref.invalidate(gameProvider(game.id));
-        },
-        child: RefreshIndicator(
-          onRefresh: () => ref.refresh(gameProvider(game.id).future),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            children: [
-              Text(l10n.score(game.myScore, game.opponentScore),
-                  style: textTheme.displayMedium, textAlign: TextAlign.center),
-              Text(l10n.roundOf(game.currentRound + 1, game.totalRounds), textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              RoundsTable(game: game, onRoundTap: (round) => openRound(context, game, round)),
-            ],
+    return Paper(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: Text(l10n.versus(game.opponent.nickname)),
+          actions: [
+            PopupMenuButton<void>(
+              itemBuilder: (context) => [
+                PopupMenuItem(onTap: () => _resign(context, ref), child: Text(l10n.resign)),
+              ],
+            ),
+          ],
+        ),
+        body: Poller(
+          onPoll: () {
+            if (!game.yourTurn) ref.invalidate(gameProvider(game.id));
+          },
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(gameProvider(game.id).future),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              children: [
+                ScoreHeader(game: game, subtitle: l10n.roundOf(game.currentRound + 1, game.totalRounds)),
+                const SizedBox(height: 24),
+                RoundsTable(game: game, onRoundTap: (round) => openRound(context, game, round)),
+              ],
+            ),
           ),
         ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: switch (game.nextAction) {
-            NextAction.chooseCategory => FilledButton(
-                onPressed: () => playTurn(context, ref, game),
-                child: Text(l10n.chooseCategory),
-              ),
-            NextAction.answer => FilledButton(
-                onPressed: () => playTurn(context, ref, game),
-                child: Text(l10n.play),
-              ),
-            _ => Text(l10n.waitingForOpponent(game.opponent.nickname),
-                textAlign: TextAlign.center, style: textTheme.titleMedium),
-          },
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: switch (game.nextAction) {
+              NextAction.chooseCategory => FilledButton(
+                  onPressed: () => playTurn(context, ref, game),
+                  child: Text(l10n.chooseCategory),
+                ),
+              NextAction.answer => FilledButton(
+                  onPressed: () => playTurn(context, ref, game),
+                  child: Text(l10n.play),
+                ),
+              _ => SizedBox(
+                  height: 56,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.hourglass_top, color: p.brassText, size: 20),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(l10n.waitingForOpponent(game.opponent.nickname),
+                            style: context.text.titleMedium!.copyWith(color: p.inkMuted)),
+                      ),
+                    ],
+                  ),
+                ),
+            },
+          ),
         ),
       ),
     );

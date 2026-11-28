@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/api_client.dart';
 import '../../l10n/app_localizations.dart';
+import '../theme.dart';
 
 /// Turns an error into a localized, user friendly message.
 String errorMessage(BuildContext context, Object error) {
@@ -41,9 +42,9 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(isOffline ? Icons.cloud_off : Icons.error_outline, size: 64),
+            Icon(isOffline ? Icons.cloud_off : Icons.error_outline, size: 56, color: context.palette.inkMuted),
             const SizedBox(height: 16),
-            Text(errorMessage(context, error), textAlign: TextAlign.center),
+            Text(errorMessage(context, error), textAlign: TextAlign.center, style: context.text.bodyLarge),
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: onRetry,

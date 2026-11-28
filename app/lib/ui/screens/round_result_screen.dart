@@ -6,7 +6,10 @@ import '../../l10n/app_localizations.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets/answer_button.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/error_view.dart';
+import '../widgets/fade_in.dart';
+import '../widgets/paper.dart';
 import '../widgets/result_dots.dart';
 import 'category_screen.dart';
 import 'question_screen.dart';
@@ -38,21 +41,25 @@ class RoundResultScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final game = ref.watch(gameProvider(gameId));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.roundResultTitle(roundIndex + 1))),
-      body: game.when(
-        data: (game) => _RoundView(game: game, round: game.rounds[roundIndex]),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => ErrorView(error: error, onRetry: () => ref.invalidate(gameProvider(gameId))),
+    return Paper(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: Text(l10n.roundResultTitle(roundIndex + 1))),
+        body: game.when(
+          data: (game) => _RoundView(game: game, round: game.rounds[roundIndex]),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => ErrorView(error: error, onRetry: () => ref.invalidate(gameProvider(gameId))),
+        ),
+        bottomNavigationBar: continuePlay && game.hasValue
+            ? SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: FilledButton(
+                      onPressed: () => _continue(context, game.requireValue), child: Text(l10n.next)),
+                ),
+              )
+            : null,
       ),
-      bottomNavigationBar: continuePlay && game.hasValue
-          ? SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: FilledButton(onPressed: () => _continue(context, game.requireValue), child: Text(l10n.next)),
-              ),
-            )
-          : null,
     );
   }
 }
@@ -66,31 +73,44 @@ class _RoundView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
+    final p = context.palette;
+    Widget player(String name, List<bool?> results) => Column(
+          children: [
+            Text(name, style: context.text.titleMedium!.copyWith(color: p.inkMuted), overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 8),
+            ResultDots(results: results, size: 22),
+          ],
+        );
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         if (round.category != null)
-          Text(round.category!.name, style: textTheme.titleLarge, textAlign: TextAlign.center),
-        const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CategoryBadge(categoryKey: round.category!.key, size: 36),
+              const SizedBox(width: 10),
+              Flexible(child: Text(round.category!.name, style: context.text.headlineSmall)),
+            ],
+          ),
+        const SizedBox(height: 20),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            Column(children: [Text(l10n.you), const SizedBox(height: 4), ResultDots(results: round.myResults)]),
-            Column(children: [
-              Text(game.opponent.nickname),
-              const SizedBox(height: 4),
-              ResultDots(results: round.opponentResults),
-            ]),
+            Expanded(child: player(l10n.you, round.myResults)),
+            Text(':', style: context.text.headlineMedium!.copyWith(color: p.rule)),
+            Expanded(child: player(game.opponent.nickname, round.opponentResults)),
           ],
         ),
         if (!round.opponentPlayed && !game.isFinished)
           Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(l10n.opponentNotPlayedYet(game.opponent.nickname), textAlign: TextAlign.center),
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(l10n.opponentNotPlayedYet(game.opponent.nickname),
+                textAlign: TextAlign.center, style: TextStyle(color: p.inkMuted)),
           ),
-        const SizedBox(height: 16),
-        for (final question in round.questions) _QuestionReview(game: game, round: round, question: question),
+        const SizedBox(height: 20),
+        for (final (i, question) in round.questions.indexed)
+          FadeIn(index: i, child: _QuestionReview(game: game, round: round, question: question)),
       ],
     );
   }
@@ -106,32 +126,42 @@ class _QuestionReview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
+    final p = context.palette;
     final labels = question.answers ?? [l10n.answerTrue, l10n.answerFalse];
     final opponent = round.opponentResults[question.position];
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(question.text, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            for (var i = 0; i < labels.length; i++)
-              AnswerButton(
-                label: labels[i],
-                state: revealedState(i, correctIndex: question.correctIndex, choice: question.myChoice),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                question.text,
+                style: TextStyle(fontFamily: serif, fontWeight: FontWeight.w500, fontSize: 18, height: 1.35, color: p.ink),
               ),
-            if (opponent != null)
-              Row(
-                children: [
-                  Text(l10n.opponentResult(game.opponent.nickname)),
-                  const SizedBox(width: 8),
-                  Icon(opponent ? Icons.check_circle : Icons.cancel, color: opponent ? colors.correct : colors.wrong),
-                ],
-              ),
-          ],
+              const SizedBox(height: 10),
+              for (var i = 0; i < labels.length; i++)
+                AnswerButton(
+                  compact: true,
+                  label: labels[i],
+                  letter: answerLetter(i),
+                  state: revealedState(i, correctIndex: question.correctIndex, choice: question.myChoice),
+                ),
+              if (opponent != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      Text(l10n.opponentResult(game.opponent.nickname), style: TextStyle(color: p.inkMuted)),
+                      const SizedBox(width: 8),
+                      ResultDots(results: [opponent], size: 16),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

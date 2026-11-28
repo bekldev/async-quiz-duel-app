@@ -1,7 +1,6 @@
 {
   "@@locale": "de",
   "appTitle": "Quizduell",
-
   "retry": "Erneut versuchen",
   "cancel": "Abbrechen",
   "next": "Weiter",
@@ -11,40 +10,56 @@
   "errorSessionExpired": "Deine Sitzung ist nicht mehr gültig. Bitte wähle erneut einen Nickname.",
   "errorGameFinished": "Dieses Spiel ist bereits beendet.",
   "errorNotEnoughQuestions": "Auf dem Server sind nicht genug Fragen vorhanden.",
-
-  "nicknameTitle": "Willkommen!",
-  "nicknameIntro": "Wähle einen Nickname. Unter diesem Namen können dich andere herausfordern.",
+  "nicknameTitle": "Wie sollen dich andere nennen?",
+  "nicknameIntro": "Unter diesem Nickname können dich andere Spieler herausfordern. Ein Konto mit E-Mail oder Passwort brauchst du nicht.",
   "nicknameLabel": "Nickname",
   "nicknameHint": "3 bis 16 Zeichen, Buchstaben, Ziffern, _ und -",
   "nicknameSubmit": "Los geht's",
   "nicknameInvalid": "Der Nickname muss 3 bis 16 Zeichen lang sein und darf nur Buchstaben, Ziffern, _ und - enthalten.",
   "nicknameTaken": "Dieser Nickname ist schon vergeben.",
-
   "gamesTitle": "Meine Spiele",
-  "sectionYourTurn": "Du bist dran",
-  "sectionTheirTurn": "Gegner ist dran",
+  "sectionYourTurn": "Du bist am Zug",
+  "sectionTheirTurn": "Gegner am Zug",
   "sectionFinished": "Beendet",
-  "noGames": "Noch keine Spiele. Starte ein neues Spiel!",
+  "noGames": "Noch keine Duelle",
+  "noGamesHint": "Fordere jemanden per Nickname heraus oder lass dir einen zufälligen Gegner zuteilen.",
   "newGame": "Neues Spiel",
   "searchingOpponent": "Suche zufälligen Gegner …",
   "stopSearching": "Suche beenden",
   "roundOf": "Runde {round} von {total}",
   "@roundOf": {
-    "placeholders": { "round": { "type": "int" }, "total": { "type": "int" } }
+    "placeholders": {
+      "round": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   },
   "roundLabel": "Runde {round}",
   "@roundLabel": {
-    "placeholders": { "round": { "type": "int" } }
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
   },
   "score": "{mine} : {theirs}",
   "@score": {
-    "placeholders": { "mine": { "type": "int" }, "theirs": { "type": "int" } }
+    "placeholders": {
+      "mine": {
+        "type": "int"
+      },
+      "theirs": {
+        "type": "int"
+      }
+    }
   },
   "resultWon": "Gewonnen",
   "resultLost": "Verloren",
   "resultDraw": "Unentschieden",
   "about": "Über",
-
   "newGameTitle": "Neues Spiel",
   "randomOpponent": "Zufälliger Gegner",
   "randomOpponentInfo": "Du wirst mit dem Spieler verbunden, der am längsten wartet.",
@@ -54,72 +69,132 @@
   "challenge": "Herausfordern",
   "userNotFound": "Es gibt keinen Spieler mit diesem Nickname.",
   "cannotPlayYourself": "Du kannst nicht gegen dich selbst spielen.",
-
   "versus": "Du gegen {opponent}",
   "@versus": {
-    "placeholders": { "opponent": { "type": "String" } }
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
   },
   "you": "Du",
   "chooseCategory": "Kategorie wählen",
-  "play": "Spielen",
-  "waitingForOpponent": "Warte auf {opponent} …",
+  "play": "Runde spielen",
+  "waitingForOpponent": "{opponent} ist am Zug",
   "@waitingForOpponent": {
-    "placeholders": { "opponent": { "type": "String" } }
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
   },
   "resign": "Aufgeben",
   "resignConfirmTitle": "Spiel aufgeben?",
   "resignConfirmText": "Wenn du aufgibst, gewinnt dein Gegner das Spiel.",
-
   "categoryTitle": "Wähle eine Kategorie",
-
+  "categoryHint": "{opponent} bekommt danach dieselben drei Fragen.",
+  "@categoryHint": {
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
   "questionProgress": "Frage {number} von {total}",
   "@questionProgress": {
-    "placeholders": { "number": { "type": "int" }, "total": { "type": "int" } }
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   },
   "secondsLeft": "{seconds} s",
   "@secondsLeft": {
-    "placeholders": { "seconds": { "type": "int" } }
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "answerTrue": "Wahr",
   "answerFalse": "Falsch",
-  "feedbackCorrect": "Richtig!",
-  "feedbackWrong": "Leider falsch.",
-  "feedbackTimeout": "Die Zeit ist abgelaufen.",
-
-  "roundResultTitle": "Ergebnis Runde {round}",
+  "feedbackCorrect": "{variant, select, a{Richtig} b{Genau} other{Stimmt}}",
+  "@feedbackCorrect": {
+    "description": "Short praise after a right answer, varies per question. Shown with a full stop.",
+    "placeholders": {
+      "variant": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackWrong": "{variant, select, a{Leider nicht} b{Knapp daneben} other{Nicht ganz}}",
+  "@feedbackWrong": {
+    "description": "Short reaction after a wrong answer, varies per question. Shown with a full stop.",
+    "placeholders": {
+      "variant": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackTimeout": "Die Zeit ist um",
+  "roundResultTitle": "Runde {round}",
   "@roundResultTitle": {
-    "placeholders": { "round": { "type": "int" } }
+    "placeholders": {
+      "round": {
+        "type": "int"
+      }
+    }
   },
   "opponentNotPlayedYet": "{opponent} hat diese Runde noch nicht gespielt.",
   "@opponentNotPlayedYet": {
-    "placeholders": { "opponent": { "type": "String" } }
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
   },
   "opponentResult": "{opponent}:",
   "@opponentResult": {
-    "placeholders": { "opponent": { "type": "String" } }
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
   },
   "backToGames": "Zur Spielübersicht",
-
-  "gameResultTitle": "Spielergebnis",
   "endReasonResignedByYou": "Du hast aufgegeben.",
   "endReasonResignedByOpponent": "{opponent} hat aufgegeben.",
   "@endReasonResignedByOpponent": {
-    "placeholders": { "opponent": { "type": "String" } }
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
   },
   "endReasonInactiveYou": "Du hast 7 Tage lang nicht gespielt.",
   "endReasonInactiveOpponent": "{opponent} hat 7 Tage lang nicht gespielt.",
   "@endReasonInactiveOpponent": {
-    "placeholders": { "opponent": { "type": "String" } }
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
   },
   "rematch": "Revanche",
-
   "aboutTitle": "Über diese App",
-  "aboutText": "Ein Quizspiel für zwei: Fordere andere heraus und beantworte abwechselnd mit ihnen Fragen aus verschiedenen Kategorien.",
+  "aboutText": "Ein Quiz für zwei. Fordere andere heraus und beantworte abwechselnd mit ihnen Fragen aus verschiedenen Kategorien.",
   "aboutCreditsTitle": "Fragen",
   "aboutCredits": "Die Fragen stammen aus der Open Trivia Database (opentdb.com) und stehen unter der Lizenz Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International (CC BY-SA 4.0). Sie wurden ins Deutsche übersetzt.",
   "aboutLicenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.de",
   "aboutLoggedInAs": "Angemeldet als {nickname}",
   "@aboutLoggedInAs": {
-    "placeholders": { "nickname": { "type": "String" } }
+    "placeholders": {
+      "nickname": {
+        "type": "String"
+      }
+    }
   }
 }

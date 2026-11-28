@@ -9,7 +9,12 @@ import '../../l10n/app_localizations.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets/answer_button.dart';
+import '../widgets/brand.dart';
+import '../widgets/category_icon.dart';
+import '../widgets/countdown_ring.dart';
 import '../widgets/error_view.dart';
+import '../widgets/paper.dart';
+import '../widgets/result_dots.dart';
 import 'round_result_screen.dart';
 
 enum _Phase { loading, asking, submitting, feedback, error }
@@ -65,6 +70,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
         _phase = _Phase.asking;
       });
       _ticker = Timer.periodic(const Duration(milliseconds: 100), (_) => _tick());
+      if (question.position > 0 && _roundResults[question.position - 1] == null) _loadEarlierResults(question);
     } on ApiException catch (e) {
       // Nothing left to answer (e.g. the last question expired meanwhile): back to the game.
       if (e.code == 'no_question' || e.code == 'game_finished') {
@@ -74,6 +80,22 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
       _fail(e, _load);
     } catch (e) {
       _fail(e, _load);
+    }
+  }
+
+  /// When the round is resumed in the middle, the progress boxes are filled from the game state.
+  Future<void> _loadEarlierResults(Question question) async {
+    try {
+      final game = await _api.game(widget.gameId);
+      final mine = game.rounds[question.roundIndex].myResults;
+      if (!mounted) return;
+      setState(() {
+        for (var i = 0; i < question.position; i++) {
+          _roundResults[i] = mine[i];
+        }
+      });
+    } catch (_) {
+      // Only cosmetic, the boxes stay empty.
     }
   }
 
@@ -98,6 +120,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
       if (!mounted) return;
       setState(() {
         _result = result;
+        _roundResults[_question!.position] = result.correct;
         _phase = _Phase.feedback;
       });
     } on ApiException catch (e) {
@@ -130,6 +153,9 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     }
   }
 
+  /// Results of the questions already answered in this round, for the progress boxes.
+  final List<bool?> _roundResults = [null, null, null];
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -137,68 +163,72 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     return PopScope(
       // Leaving is blocked while the timer runs. The server keeps counting anyway.
       canPop: _phase != _Phase.asking && _phase != _Phase.submitting,
-      child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: _phase == _Phase.feedback || _phase == _Phase.error,
-          title: question == null
-              ? null
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.questionProgress(question.position + 1, 3)),
-                    Text(question.category.name, style: Theme.of(context).textTheme.bodyMedium),
-                  ],
-                ),
+      child: Paper(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            automaticallyImplyLeading: _phase == _Phase.feedback || _phase == _Phase.error,
+            title: question == null
+                ? null
+                : Row(
+                    children: [
+                      CategoryBadge(categoryKey: question.category.key, size: 34),
+                      const SizedBox(width: 10),
+                      Flexible(child: Text(question.category.name, overflow: TextOverflow.ellipsis)),
+                    ],
+                  ),
+          ),
+          body: switch (_phase) {
+            _Phase.loading => const Center(child: CircularProgressIndicator()),
+            _Phase.error => ErrorView(error: _error!, onRetry: _retry!),
+            _ => _buildQuestion(context, l10n, question!),
+          },
         ),
-        body: switch (_phase) {
-          _Phase.loading => const Center(child: CircularProgressIndicator()),
-          _Phase.error => ErrorView(error: _error!, onRetry: _retry!),
-          _ => _buildQuestion(context, question!),
-        },
       ),
     );
   }
 
-  Widget _buildQuestion(BuildContext context, Question question) {
-    final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+  Widget _buildQuestion(BuildContext context, AppLocalizations l10n, Question question) {
+    final p = context.palette;
     final labels = question.answers ?? [l10n.answerTrue, l10n.answerFalse];
     final result = _result;
-    final seconds = (_remaining.inMilliseconds / 1000).ceil();
-    final urgent = seconds <= 5;
+    final variant = const ['a', 'b', 'c'][question.position % 3];
 
     return SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LinearProgressIndicator(
-            value: _remaining.inMilliseconds / question.timeLimit.inMilliseconds,
-            minHeight: 8,
-            color: urgent ? colors.error : null,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              l10n.secondsLeft(seconds),
-              textAlign: TextAlign.center,
-              style: textTheme.titleLarge?.copyWith(color: urgent ? colors.error : null, fontWeight: FontWeight.bold),
-            ),
-          ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
               children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(question.text, style: textTheme.titleLarge, textAlign: TextAlign.center),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.questionProgress(question.position + 1, 3).toUpperCase(),
+                              style: TextStyle(
+                                  color: p.brassText, fontWeight: FontWeight.w700, letterSpacing: 1.4, fontSize: 12)),
+                          const SizedBox(height: 8),
+                          ResultDots(results: _roundResults),
+                        ],
+                      ),
+                    ),
+                    CountdownRing(remaining: _remaining, total: question.timeLimit),
+                  ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
+                Text(
+                  question.text,
+                  style: TextStyle(fontFamily: serif, fontWeight: FontWeight.w500, fontSize: 23, height: 1.35, color: p.ink),
+                ),
+                const SizedBox(height: 24),
                 for (var i = 0; i < labels.length; i++)
                   AnswerButton(
                     label: labels[i],
+                    letter: answerLetter(i),
                     state: result == null
                         ? AnswerState.neutral
                         : revealedState(i, correctIndex: result.correctIndex, choice: result.choice),
@@ -209,16 +239,16 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
           ),
           if (result != null)
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: Column(
                 children: [
-                  Text(
+                  DotText(
                     result.correct
-                        ? l10n.feedbackCorrect
+                        ? l10n.feedbackCorrect(variant)
                         : result.timedOut
                             ? l10n.feedbackTimeout
-                            : l10n.feedbackWrong,
-                    style: textTheme.titleLarge?.copyWith(color: result.correct ? colors.correct : colors.error),
+                            : l10n.feedbackWrong(variant),
+                    style: context.text.headlineSmall!.copyWith(color: result.correct ? p.correct : p.wrong),
                   ),
                   const SizedBox(height: 12),
                   FilledButton(onPressed: _next, child: Text(l10n.next)),
