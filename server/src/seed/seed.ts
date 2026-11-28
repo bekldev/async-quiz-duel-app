@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { config } from '../config.js';
 import { type Db, openDb } from '../db/db.js';
-import { categoryFor } from './categories.js';
+import { CATEGORIES, categoryFor } from './categories.js';
 
 const BASE_LOCALE = 'de';
 
@@ -118,6 +118,16 @@ export function importQuestions(
 /** Adds texts in another locale to existing questions, matched by source id. */
 function importTranslations(db: Db, questions: RawQuestion[], locale: string): { imported: number; skipped: number } {
   const find = db.prepare('SELECT id, type FROM questions WHERE source_id = ?');
+  // Category labels for this locale come from categories.ts.
+  const categories = db.prepare('SELECT id, key FROM categories').all() as { id: number; key: string }[];
+  const upsertLabel = db.prepare(
+    `INSERT INTO category_translations (category_id, locale, name) VALUES (?, ?, ?)
+     ON CONFLICT(category_id, locale) DO UPDATE SET name = excluded.name`,
+  );
+  for (const c of categories) {
+    const label = Object.values(CATEGORIES).find((known) => known.key === c.key)?.labels[locale];
+    if (label) upsertLabel.run(c.id, locale, label);
+  }
   const upsertText = db.prepare(
     `INSERT INTO question_translations (question_id, locale, text, correct_answer, wrong_answers) VALUES (?, ?, ?, ?, ?)
      ON CONFLICT(question_id, locale) DO UPDATE SET text = excluded.text,

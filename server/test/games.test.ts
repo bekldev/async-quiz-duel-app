@@ -305,3 +305,24 @@ describe('matchmaking and events', () => {
     expect(events.map((e) => e.type)).toEqual(['game_created', 'turn_changed', 'game_finished']);
   });
 });
+
+describe('translations', () => {
+  it('serves English texts and falls back to German where a translation is missing', () => {
+    const english = fixtureQuestions()
+      .filter((q) => q.kategorie === 'History')
+      .map((q) => ({ ...q, frage: `History question ${q.id}`, richtige_antwort: 'right', falsche_antworten: ['w1', 'w2', 'w3'] }));
+    expect(importQuestions(db, english, 'en')).toEqual({ imported: 10, skipped: 0 });
+
+    const id = games.createGame(alice, bob);
+    const options = games.getGame(id, alice, 'en').categoryOptions!;
+    const history = options.find((c) => c.key === 'history');
+    const other = options.find((c) => c.key !== 'history')!;
+    expect(other.name).toMatch(/^(Geography|Sports|Art)$/);
+
+    games.chooseCategory(id, alice, (history ?? other).key);
+    const question = games.serveQuestion(id, alice, 'en');
+    expect(question.text).toMatch(history ? /^History question/ : / Frage /);
+    expect(games.serveQuestion(id, alice, 'de').text).toMatch(/ Frage /);
+  });
+});
+

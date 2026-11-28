@@ -325,4 +325,6 @@ Tournaments, leagues, ranks, coins, shops, ads, chat, achievements, daily challe
 
 The questions come from the [Open Trivia Database](https://opentdb.com) and are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). They were translated into German. The translated file in `server/data/quizfragen_de.json` is shared under the same license.
 
+`server/data/quizfragen_en.json` holds the English originals of 4733 of the 5185 German questions. They were downloaded from the Open Trivia DB API and paired with the German questions by content (same category, difficulty and type, similar answers and shared names or numbers in the text), see `server/tools/opentdb`. Pairs that were not clearly better than the runner-up were left out, so the remaining questions appear in German in the English app. To rebuild the file, run the two steps described at the top of `server/tools/opentdb/match.py`.
+
 The fonts [Fraunces](https://github.com/undercasetype/Fraunces) and [Source Sans 3](https://github.com/adobe-fonts/source-sans) are licensed under the SIL Open Font License 1.1. The license texts are in `app/assets/fonts`.

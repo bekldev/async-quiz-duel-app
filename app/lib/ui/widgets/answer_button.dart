@@ -80,7 +80,8 @@ class _AnswerButtonState extends State<AnswerButton> with SingleTickerProviderSt
 
     final button = AnimatedOpacity(
       duration: const Duration(milliseconds: 250),
-      opacity: widget.state == AnswerState.dimmed ? 0.5 : 1,
+      // An answer the opponent chose stays readable, so their marker is easy to spot.
+      opacity: widget.state == AnswerState.dimmed && widget.opponentMark == null ? 0.5 : 1,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         decoration: BoxDecoration(
@@ -130,18 +131,24 @@ class _AnswerButtonState extends State<AnswerButton> with SingleTickerProviderSt
 
     return Padding(
       padding: EdgeInsets.symmetric(vertical: widget.compact ? 4 : 6),
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, child) {
-          final t = _controller.value;
-          if (widget.state == AnswerState.wrong) {
-            final dx = math.sin(t * math.pi * 5) * 7 * (1 - t);
-            return Transform.translate(offset: Offset(dx, 0), child: child);
-          }
-          final scale = 1 + 0.035 * math.sin(t * math.pi);
-          return Transform.scale(scale: scale, child: child);
-        },
-        child: button,
+      // Announced as a button by screen readers, including whether it was right or wrong.
+      child: Semantics(
+        button: true,
+        enabled: widget.onPressed != null,
+        selected: widget.state == AnswerState.correct || widget.state == AnswerState.wrong,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final t = _controller.value;
+            if (widget.state == AnswerState.wrong) {
+              final dx = math.sin(t * math.pi * 5) * 7 * (1 - t);
+              return Transform.translate(offset: Offset(dx, 0), child: child);
+            }
+            final scale = 1 + 0.035 * math.sin(t * math.pi);
+            return Transform.scale(scale: scale, child: child);
+          },
+          child: button,
+        ),
       ),
     );
   }
@@ -216,7 +223,10 @@ class _Badge extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: color, width: 1.5)),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: color, width: 1.5),
+      ),
       child: icon != null
           ? Icon(icon, size: size * 0.6, color: color)
           : Text(
