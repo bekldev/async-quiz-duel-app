@@ -175,7 +175,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Starting the release workflow manually (Actions > Release > Run workflow) builds the APK as a downloadable workflow artifact without creating a release. This is handy to test the pipeline.
+Alternatively start it from GitHub: Actions > Release > Run workflow, pick the branch and enter a version such as `1.0.0`. The workflow then creates the tag `v1.0.0` on that branch and publishes the release the same way. A version whose tag already exists is rejected. Leaving the version empty only builds the APK as a downloadable workflow artifact without creating a release, which is handy to test the pipeline.
 
 One-time setup under Settings > Secrets and variables > Actions:
 
