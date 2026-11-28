@@ -119,9 +119,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resultDraw => 'Draw';
 
   @override
-  String get about => 'About';
-
-  @override
   String get newGameTitle => 'New game';
 
   @override
@@ -295,6 +292,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rematch => 'Rematch';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get languageTitle => 'Language';
+
+  @override
+  String get languageSystem => 'Device language';
 
   @override
   String get aboutTitle => 'About this app';

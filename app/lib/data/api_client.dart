@@ -28,7 +28,9 @@ class ApiClient {
       : _http = httpClient ?? http.Client();
 
   final String baseUrl;
-  final String locale;
+
+  /// Language for texts from the server (questions, categories, notifications). Changes with the settings.
+  String locale;
   final http.Client _http;
 
   /// Called when the server rejects the token.

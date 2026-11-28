@@ -15,12 +15,15 @@ const localizationsDelegates = <LocalizationsDelegate<dynamic>>[
   ...GlobalMaterialLocalizations.delegates,
 ];
 
-class QuizDuelApp extends StatelessWidget {
+class QuizDuelApp extends ConsumerWidget {
   const QuizDuelApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(languageProvider);
     return MaterialApp(
+      // null follows the device language.
+      locale: language == null ? null : Locale(language),
       navigatorKey: navigatorKey,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: buildTheme(Brightness.light),

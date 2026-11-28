@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
 import '../config.dart';
 import '../data/api_client.dart';
 import '../data/push_service.dart';
+import '../data/settings_storage.dart';
 import '../data/token_storage.dart';
 import '../domain/models.dart';
 import '../l10n/app_localizations.dart';
@@ -14,10 +15,33 @@ import 'screens/game_screen.dart';
 
 final tokenStorageProvider = Provider((ref) => const TokenStorage());
 
+final settingsStorageProvider = Provider((ref) => SettingsStorage());
+
+/// The language saved in the settings when the app started. main() fills it in.
+final savedLanguageProvider = Provider<String?>((ref) => null);
+
+/// The language chosen in the settings, or null to follow the device language.
+final languageProvider = NotifierProvider<LanguageNotifier, String?>(LanguageNotifier.new);
+
+class LanguageNotifier extends Notifier<String?> {
+  @override
+  String? build() => ref.read(savedLanguageProvider);
+
+  /// Switches the app language. Data from the server is reloaded in the new language.
+  Future<void> select(String? code) async {
+    state = code;
+    ref.read(apiClientProvider).locale = effectiveLanguage(code);
+    ref.invalidate(gameListProvider);
+    ref.invalidate(gameProvider);
+    await ref.read(settingsStorageProvider).setLanguage(code);
+    await ref.read(pushServiceProvider).refreshRegistration();
+  }
+}
+
 final apiClientProvider = Provider(
   (ref) => ApiClient(
     baseUrl: apiBaseUrl,
-    locale: _supportedLanguage(),
+    locale: effectiveLanguage(ref.read(savedLanguageProvider)),
     onUnauthorized: () => ref.read(sessionProvider.notifier).signOut(),
   ),
 );
@@ -86,8 +110,11 @@ void refreshGame(WidgetRef ref, int gameId) {
   ref.invalidate(gameListProvider);
 }
 
-/// The device language if the app supports it, otherwise German. Sent to the server for question texts.
-String _supportedLanguage() {
+/// The language the app shows: the one chosen in the settings, else the device language if supported.
+String effectiveLanguage(String? chosen) => chosen ?? _deviceLanguage();
+
+/// The device language if the app supports it, otherwise German.
+String _deviceLanguage() {
   final device = PlatformDispatcher.instance.locale.languageCode;
   final supported = AppLocalizations.supportedLocales.map((l) => l.languageCode);
   return supported.contains(device) ? device : 'de';

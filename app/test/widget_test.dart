@@ -6,11 +6,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:quiz_duel/app.dart';
+import 'package:quiz_duel/domain/models.dart';
 import 'package:quiz_duel/data/api_client.dart';
+import 'package:quiz_duel/data/settings_storage.dart';
 import 'package:quiz_duel/l10n/app_localizations.dart';
 import 'package:quiz_duel/ui/screens/game_list_screen.dart';
 import 'package:quiz_duel/ui/screens/question_screen.dart';
 import 'package:quiz_duel/ui/screens/round_result_screen.dart';
+import 'package:quiz_duel/ui/screens/settings_screen.dart';
 import 'package:quiz_duel/ui/providers.dart';
 import 'package:quiz_duel/ui/theme.dart';
 
@@ -188,4 +191,56 @@ void main() {
     expect(find.text('open'), findsOneWidget);
     expect(find.text('Wähle eine Kategorie'), findsNothing);
   });
+
+  testWidgets('the language can be changed in the settings and is saved', (tester) async {
+    final storage = _MemorySettings();
+    final api = ApiClient(baseUrl: 'http://test', locale: 'de', httpClient: MockClient((_) async => json({})));
+    await tester.pumpWidget(ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        settingsStorageProvider.overrideWithValue(storage),
+        savedLanguageProvider.overrideWithValue('de'),
+        sessionProvider.overrideWith(() => _NoSession()),
+      ],
+      child: Consumer(
+        builder: (context, ref, _) {
+          final language = ref.watch(languageProvider);
+          return MaterialApp(
+            locale: language == null ? null : Locale(language),
+            localizationsDelegates: localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const SettingsScreen(),
+          );
+        },
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Einstellungen'), findsOneWidget);
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(api.locale, 'en'); // questions and notifications follow the new language
+    expect(storage.saved, 'en');
+
+    await tester.tap(find.text('Device language'));
+    await tester.pumpAndSettle();
+    expect(storage.saved, isNull);
+  });
+}
+
+class _MemorySettings implements SettingsStorage {
+  String? saved;
+
+  @override
+  Future<String?> language() async => saved;
+
+  @override
+  Future<void> setLanguage(String? code) async => saved = code;
+}
+
+class _NoSession extends SessionNotifier {
+  @override
+  Future<User?> build() async => null;
 }

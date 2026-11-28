@@ -22,6 +22,13 @@ class PushService {
   final void Function(int gameId) onGameChanged;
 
   bool _started = false;
+  String? _token;
+
+  /// Sends the token again, e.g. after the language changed, so notifications follow the new language.
+  Future<void> refreshRegistration() async {
+    final token = _token;
+    if (token != null) await _register(token);
+  }
 
   Future<void> start() async {
     final options = firebaseOptions;
@@ -54,6 +61,7 @@ class PushService {
   }
 
   Future<void> _register(String token) async {
+    _token = token;
     try {
       await _api.savePushToken(token, Platform.isIOS ? 'ios' : 'android');
     } catch (e) {

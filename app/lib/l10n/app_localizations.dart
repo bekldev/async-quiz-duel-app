@@ -290,12 +290,6 @@ abstract class AppLocalizations {
   /// **'Unentschieden'**
   String get resultDraw;
 
-  /// No description provided for @about.
-  ///
-  /// In de, this message translates to:
-  /// **'Über'**
-  String get about;
-
   /// No description provided for @newGameTitle.
   ///
   /// In de, this message translates to:
@@ -541,6 +535,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Revanche'**
   String get rematch;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Einstellungen'**
+  String get settingsTitle;
+
+  /// No description provided for @languageTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sprache'**
+  String get languageTitle;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerätesprache'**
+  String get languageSystem;
 
   /// No description provided for @aboutTitle.
   ///

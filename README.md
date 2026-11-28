@@ -1,6 +1,6 @@
 # Just Another Quiz App
 
-An asynchronous, turn-based 1v1 quiz game for Android and iOS with a small backend. The app follows the device language: English, or German where it is called "Die 100ste Quiz-App". Other device languages get German.
+An asynchronous, turn-based 1v1 quiz game for Android and iOS with a small backend. The app is available in English and in German, where it is called "Die 100ste Quiz-App". It follows the device language (other device languages get German), and the language can also be chosen in the settings.
 
 ```
 server/   Node.js + TypeScript + Fastify + SQLite (REST/JSON)
@@ -313,11 +313,11 @@ The correct answer is never part of a question. It is only sent in the answer re
 
 ## Intentionally left out
 
-Tournaments, leagues, ranks, coins, shops, ads, chat, achievements, daily challenges, friend lists, account recovery, a language picker (the app follows the device language) and an admin interface for questions.
+Tournaments, leagues, ranks, coins, shops, ads, chat, achievements, daily challenges, friend lists, account recovery, and an admin interface for questions.
 
 ## Extension points
 
-**More languages.** On the server, add rows for the new locale to `question_translations` and `category_translations` (labels in `server/src/seed/categories.ts`, the import locale in `server/src/seed/seed.ts`) and add the locale to `supportedLocales` in `server/src/config.ts`. In the app, add `app/lib/l10n/app_<locale>.arb` with the same keys as `app_de.arb` and the locale to the `CFBundleLocalizations` list in `app/ios/Runner/Info.plist`. For a translated name under the launcher icon, add `app/android/app/src/main/res/values-<lang>/strings.xml` and an `InfoPlist.strings` file for that language in Xcode. Flutter then offers the locale automatically and the app sends it as `Accept-Language`.
+**More languages.** On the server, add rows for the new locale to `question_translations` and `category_translations` (labels in `server/src/seed/categories.ts`, the import locale in `server/src/seed/seed.ts`) and add the locale to `supportedLocales` in `server/src/config.ts`. In the app, add `app/lib/l10n/app_<locale>.arb` with the same keys as `app_de.arb`, the language's own name to `_languageNames` in `app/lib/ui/screens/settings_screen.dart` and the locale to the `CFBundleLocalizations` list in `app/ios/Runner/Info.plist`. For a translated name under the launcher icon, add `app/android/app/src/main/res/values-<lang>/strings.xml` and an `InfoPlist.strings` file for that language in Xcode. Flutter then offers the locale automatically and the app sends it as `Accept-Language`.
 
 **Push notifications.** Every game state change on the server goes through `server/src/services/events.ts` (`game_created`, `turn_changed`, `game_finished`). `server/src/push/notifier.ts` subscribes there and decides who gets which notification, the texts per language are in `server/src/push/messages.ts`. The app still polls as a fallback (`app/lib/ui/widgets/poller.dart`). See "Push notifications" above for the setup.
 

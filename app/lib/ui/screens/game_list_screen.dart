@@ -11,7 +11,7 @@ import '../widgets/error_view.dart';
 import '../widgets/fade_in.dart';
 import '../widgets/paper.dart';
 import '../widgets/poller.dart';
-import 'about_screen.dart';
+import 'settings_screen.dart';
 import 'new_game_screen.dart';
 
 class GameListScreen extends ConsumerWidget {
@@ -36,10 +36,10 @@ class GameListScreen extends ConsumerWidget {
           ),
           actions: [
             IconButton(
-              tooltip: l10n.about,
-              icon: const Icon(Icons.info_outline),
+              tooltip: l10n.settingsTitle,
+              icon: const Icon(Icons.settings_outlined),
               onPressed: () =>
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AboutScreen())),
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
             ),
           ],
         ),
